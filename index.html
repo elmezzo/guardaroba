@@ -205,6 +205,39 @@ details.rules[open] summary{margin-bottom:8px}
   .app>*:nth-child(2){animation-delay:.04s}.app>*:nth-child(3){animation-delay:.08s}.app>*:nth-child(4){animation-delay:.12s}
   @keyframes rise{from{transform:translateY(8px)}to{transform:none}}
 }
+.ctl{grid-template-columns:minmax(0,1fr)}.ctl .f{min-width:0}
+.days{flex-wrap:nowrap;overflow-x:auto;gap:6px 18px;scrollbar-width:none;margin-inline:-2px;padding-inline:2px}.days::-webkit-scrollbar{display:none}
+.days .opt{white-space:nowrap;flex:none}
+.days .opt.pl::after{content:"";position:absolute;top:7px;right:-7px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.srch{display:flex;flex-direction:column;gap:4px}
+input[type=search]{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;font-size:1.05rem;-webkit-appearance:none;appearance:none}
+input[type=search]:focus{outline:none;border-bottom-color:var(--fg)}
+input[type=search]::-webkit-search-cancel-button{opacity:.5}
+details.flts summary{cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center}
+details.flts summary::-webkit-details-marker{display:none}
+.flt{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;padding:4px 0 6px}
+.flt label{display:flex;flex-direction:column;gap:2px;min-width:0}
+select{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 0;font-size:.95rem;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 9px) 55%,calc(100% - 4px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+select:focus{outline:none;border-bottom-color:var(--fg)}
+select option{background:var(--bg);color:var(--fg)}
+.pick{display:flex;gap:10px;overflow-x:auto;padding:4px 3px 6px;margin-inline:-3px}
+.pick button{width:76px;flex:none;border:0;background:none;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--muted);font-size:.68rem;line-height:1.25;min-height:44px}
+.pick button>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pick button[aria-pressed="true"] .frame{outline:1px solid var(--fg);outline-offset:2px}
+.pick button[aria-pressed="true"]{color:var(--fg)}
+.pick .none{aspect-ratio:3/4;border:1px dashed var(--line);display:grid;place-items:center;font-size:.6rem;letter-spacing:.14em;text-transform:uppercase}
+.pick button[aria-pressed="true"] .none{border-style:solid;border-color:var(--fg);color:var(--fg)}
+.vd{font:italic 400 2.4rem/1 var(--display)}
+.vd.si{color:var(--good)}.vd.no{color:var(--bad)}
+.outfit{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ofit{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.ofit .d{display:flex;justify-content:space-between;gap:10px;font-size:.8rem;color:var(--muted)}
+.ofit .d b{font:400 1.05rem/1 var(--display);color:var(--fg)}
+.buy{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;padding:20px 18px;border:1px solid var(--line);background:var(--surface)}
+.buy .tx{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bres{display:grid;grid-template-columns:110px 1fr;gap:18px;align-items:center}
+.bres .tx{display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (max-width:400px){.buy{grid-template-columns:1fr}}
 </style>
 
 <div class="sbar" aria-hidden="true"></div>
@@ -283,7 +316,7 @@ function lum(c){const h=COLORS[c];if(!h||h==="pattern")return .5;const r=parseIn
 const has=(l,re)=>l.some(i=>re.test(i.name+" "+(i.descr||"")));
 const isK=(i,re)=>re.test(i.name+" "+(i.descr||""));
 const BASE=6,BONUS=1.5;
-function ruleVerdict(list,t,occ,taste){
+function ruleVerdict(list,t,occ,taste,o={}){
   const pos=[],neg=[],tips=[];let sc=5.5,capV=10,capWhy=null;const art=c=>{const n=cname(c);return(/^[aeiou]/i.test(n)?"l'":"il ")+n};
   const by=c=>list.find(i=>i.cat===c),top=by("top")||by("dress"),bot=by("bottom"),sh=by("shoes"),out=by("outer");
   const cols=list.map(i=>i.color),uniq=[...new Set(cols)],acc=uniq.filter(c=>!NEUTRAL.has(c));
@@ -329,8 +362,8 @@ function ruleVerdict(list,t,occ,taste){
   if(t<8&&list.some(i=>i.seasons.length===1&&i.seasons[0]==="estate")){sc-=.8;neg.push({d:-.8,w:2,t:"un capo estivo in una giornata fredda"})}
   if(t>=22&&list.some(i=>i.seasons.length&&i.seasons.every(s=>s==="inverno"))){sc-=.8;neg.push({d:-.8,w:2,t:"un capo da pieno inverno con questo caldo"})}
   if(sh&&t<8&&isK(sh,/tela|canvas|sandal|espadrill/i)){sc-=.5;neg.push({d:-.5,w:1,t:"scarpe leggere per il freddo"})}
-  const wxr=wxToday();
-  if(wxr&&wxr.rain>=60&&S.prefs.manual!==today()){if(sh&&isK(sh,/scamosciat|suede|tela|canvas|espadrill/i)){sc-=.5;neg.push({d:-.5,w:2,t:`scarpe delicate con la pioggia prevista (${wxr.rain}%)`})}else tips.push(`Prevista pioggia (${wxr.rain}%): meglio scarpe in pelle liscia o gomma.`)}
+  const wxr=o.noWx?null:wxFor(selDay());
+  if(wxr&&wxr.rain>=60&&!manualOn()){if(sh&&isK(sh,/scamosciat|suede|tela|canvas|espadrill/i)){sc-=.5;neg.push({d:-.5,w:2,t:`scarpe delicate con la pioggia prevista (${wxr.rain}%)`})}else tips.push(`Prevista pioggia (${wxr.rain}%): meglio scarpe in pelle liscia o gomma.`)}
   // regole classiche e tendenze
   const shorts=bot&&isShorts(bot);
   if(shorts&&t<20){sc-=1.5;neg.push({d:-1.5,w:3,t:`pantaloni corti a ${t} °C`})}
@@ -348,7 +381,7 @@ function ruleVerdict(list,t,occ,taste){
   if(bot&&isK(bot,/baggy|loose|wide/i)&&sh&&isK(sh,/derby|mocassin/i)){sc+=.3;pos.push({d:+.3,w:1,t:"pantalone ampio con scarpa importante, molto attuale"})}
   const warm=list.filter(i=>i.cat!=="shoes"&&["marrone","cammello"].includes(i.color));
   if(warm.length&&sh&&sh.color==="nero"){sc-=.4;neg.push({d:-.4,w:1,t:"toni caldi con scarpe nere: meglio marrone o bordeaux"})}
-  if(t<18&&["autunno","inverno"].includes(seasonOf(today()))&&list.some(i=>i.cat!=="shoes"&&FAM.terra.includes(i.color))&&!acc.length){sc+=.2;pos.push({d:+.2,w:1,t:"toni terra, i colori di questa stagione"})}
+  if(t<18&&["autunno","inverno"].includes(o.season||seasonOf(selDay()))&&list.some(i=>i.cat!=="shoes"&&FAM.terra.includes(i.color))&&!acc.length){sc+=.2;pos.push({d:+.2,w:1,t:"toni terra, i colori di questa stagione"})}
   const clothCols=new Set(list.filter(i=>i.cat!=="shoes").map(i=>i.color));
   if(uniq.length<=3){sc+=.2;pos.push({d:+.2,w:1,t:"non più di tre colori"})}
   if(top&&bot&&top.cat==="top"&&lum(bot.color)<lum(top.color)-.15&&!shorts){sc+=.2;pos.push({d:+.2,w:1,t:"sotto più scuro di sopra, la figura resta ancorata"})}
@@ -420,7 +453,7 @@ async function askStylist(){
   aiCtl&&aiCtl.abort();const ctl=aiCtl=new AbortController(),c=cur,p=S.prefs,one=c.cands.length===1;
   const prompt=`Sei uno stylist personale dal gusto sobrio ed elegante, di scuola italiana. ${one?"Valuta l'outfit qui sotto":"Scegli l'outfit di oggi tra le combinazioni qui sotto"}, preso dall'armadio della persona. Le combinazioni rispettano già meteo, occasione e regole base sui colori.
 
-Giorno: ${fmtLong(today())}, stagione ${seasonOf(today())}. Temperatura prevista: ${p.temp} °C. Occasione: ${OCCS[p.occ]}.
+Giorno: ${fmtLong(selDay())}, stagione ${seasonOf(selDay())}. Temperatura prevista: ${dayT()} °C. Occasione: ${OCCS[dayOcc()]}.
 ${tasteTxt()}
 
 ${one?"Outfit":"Combinazioni"}:
@@ -433,7 +466,7 @@ Rispondi solo con un oggetto JSON in italiano, così:
   try{const r=await AI.json(prompt,{modelTier:"default",effort:"low",signal:ctl.signal});
     if(cur!==c)return;
     const k=Math.min(c.cands.length,Math.max(1,parseInt(r&&r.scelta)||1))-1;
-    c.list=c.cands[k].list;c.notes=c.cands[k].notes;c.rv=ruleVerdict(c.list,S.prefs.temp,S.prefs.occ,pairTaste());
+    c.list=c.cands[k].list;c.notes=c.cands[k].notes;c.rv=ruleVerdict(c.list,dayT(),dayOcc(),pairTaste());
     c.ai={voto:vote10(r&&r.voto),giudizio:clip(r&&r.giudizio,400),note:list3(r&&r.note),ritocco:clip(r&&r.ritocco,260)};c.aiState="done";
   }catch(e){if(cur!==c)return;const m=aiFail(e);if(m===null)return;c.aiState=AI?"error":null;c.aiErr=m}
   if(tab==="oggi"&&!document.querySelector("#sheet .pane"))render();
@@ -578,33 +611,35 @@ function evaluate(list,taste){
 }
 const pickTop=(a,n)=>a.map(i=>({i,k:fresh(i)+Math.random()*14})).sort((x,y)=>y.k-x.k).slice(0,n).map(x=>x.i);
 function generate(){
-  const {temp:t,occ}=S.prefs,taste=pairTaste();fbUsed=new Set();
-  const tl0=S.looks.find(l=>l.date===today()),worn=new Set(tl0?tl0.items:[]),wornKey=tl0?tl0.items.slice().sort().join(","):null;
-  const T=pickTop(cands("top",t,occ).filter(i=>!i.layer&&aloneOk(i)),8),B=pickTop(cands("bottom",t,occ),8),D=pickTop(cands("dress",t,occ),6),Sh=pickTop(cands("shoes",t,occ),6),O=pickTop(cands("outer",t,occ),5);
+  const t=dayT(),occ=dayOcc(),taste=pairTaste(),d=selDay();fbUsed=new Set();
+  const tl0=d===today()?S.looks.find(l=>l.date===d):null,pl0=planFor(d),worn=new Set(tl0?tl0.items:[]),wornKey=tl0?tl0.items.slice().sort().join(","):null,planKey=pl0?pl0.items.slice().sort().join(","):null,busy=plannedElse(d);
+  let T=pickTop(cands("top",t,occ).filter(i=>!i.layer&&aloneOk(i)),8),B=pickTop(cands("bottom",t,occ),8),D=pickTop(cands("dress",t,occ),6),Sh=pickTop(cands("shoes",t,occ),6),O=pickTop(cands("outer",t,occ),5);
+  const P=pin&&getItem(pin);if(P){if(P.cat==="top"&&!P.layer){T=[P];D=[]}if(P.cat==="bottom"){B=[P];D=[]}if(P.cat==="dress"){D=[P];T=[];B=[]}if(P.cat==="shoes")Sh=[P];if(P.cat==="outer")O=[P]}
   const needO=t<16,bases=[];for(const a of T)for(const b of B)bases.push([a,b]);for(const d of D)bases.push([d]);
   if(occ==="casual"&&t>=17&&t<30){const Ly=pickTop(cands("top",t,occ,false).filter(i=>i.layer),4),Te=pickTop(cands("top",t,occ,false).filter(isTee),4);for(const a of Te)for(const l of Ly)for(const b of B.slice(0,5))bases.push([a,l,b])}
+  if(P&&P.layer){bases.length=0;const Te=pickTop(cands("top",t,occ).filter(isTee),6);for(const a of Te)for(const b of B.slice(0,6))bases.push([a,P,b])}
   const all=[];
-  for(const base of bases)for(const s of Sh)for(const o of(needO&&O.length?O:[null])){
+  for(const base of bases)for(const s of Sh)for(const o of(P&&P.cat==="outer"?[P]:needO&&O.length?O:[null])){
     const list=[...base,s,...(o?[o]:[])],e=evaluate(list,taste);if(!e)continue;
-    const key=list.map(i=>i.id).sort().join(",");if(key===wornKey)continue;
-    const ly=layerOf(list),sc=e.s-(ly?fresh(ly):0)+Math.random()*12-(shown.has(key)?60:0)-list.filter(i=>worn.has(i.id)).length*10;
+    const key=list.map(i=>i.id).sort().join(",");if(key===wornKey||key===planKey)continue;
+    const ly=layerOf(list),sc=e.s-(ly?fresh(ly):0)+Math.random()*12-(shown.has(key)?60:0)-list.filter(i=>worn.has(i.id)).length*10-list.filter(i=>busy.has(i.id)).length*8;
     all.push({list,sc,notes:e.notes,key})}
   all.sort((a,b)=>b.sc-a.sc);
   const ranked=all.slice(0,15).map(x=>{const rv=ruleVerdict(x.list,t,occ,taste);return {...x,rv,f:x.sc+rv.raw*6}}).sort((a,b)=>b.f-a.f);
   const best=ranked[0],pool=ranked.slice(0,5);
-  if(!best){const miss=[];if(!T.length&&!D.length)miss.push("un capo sopra");if(!B.length&&!D.length)miss.push("un capo sotto");if(!Sh.length)miss.push("un paio di scarpe");cur={empty:1,miss:miss.length?miss:["capi che stiano bene insieme"]};return}
+  if(!best){const miss=[];if(!T.length&&!D.length)miss.push("un capo sopra");if(!B.length&&!D.length)miss.push("un capo sotto");if(!Sh.length)miss.push("un paio di scarpe");cur={empty:1,miss:miss.length?miss:["capi che stiano bene insieme"],pin:P||null};return}
   pool.forEach(x=>shown.add(x.key));
   const fbCats=[...fbUsed].map(c=>CATS[c].toLowerCase());if(fbCats.length){const buy=fbUsed.has("top")&&(occ==="lavoro"||occ==="elegante")?(t<24?" Una camicia bianca o azzurra e un blazer blu alzerebbero molto il voto.":" Una camicia di lino bianca o azzurra alzerebbe molto il voto."):fbUsed.has("shoes")&&occ!=="sport"?" Un paio di derby o mocassini marroni lo completerebbero.":"";best.notes=[{w:1,t:`Per "${OCCS[occ]}" non hai ancora capi adatti (${fbCats.join(", ")}): ho usato i più vicini che hai.${buy}`},...best.notes];if(best.rv&&buy)best.rv.note=[buy.trim(),...best.rv.note].slice(0,3)}
   cur={list:best.list,notes:best.notes,rv:best&&best.rv,needO,noO:needO&&!O.length,cands:pool.map(x=>({list:x.list,notes:x.notes})),aiState:AI?"queued":null};
 }
-function wxLine(){const w=wxToday();
+function wxLine(){const d=selDay(),td=d===today(),w=wxFor(d);
   if(!S.prefs.loc)return `<p class="note wx"><button class="link" id="wxgo">Prendi i gradi dal meteo di dove sei</button></p>`;
-  if(!w)return `<p class="note wx">Meteo non disponibile${wxBusy?"":` · <button class="link" id="wxr">Riprova</button>`}</p>`;
-  const c=WXC(w.code),wet=/pioggia|rovesci|temporali/.test(c),d=`Oggi ${w.min}°–${w.max}°, ${w.rain>=40?(wet?c:c+", pioggia")+` ${w.rain}%`:c}`;
-  return S.prefs.manual===today()?`<p class="note wx">${d} · a mano <button class="link" id="wxback">Usa il meteo</button></p>`:`<p class="note wx">${d} <button class="link" id="wxr">Aggiorna</button></p>`}
+  if(!w)return `<p class="note wx">${td?"Meteo non disponibile":"Previsioni non ancora disponibili per questo giorno"}${wxBusy?"":` · <button class="link" id="wxr">Riprova</button>`}</p>`;
+  const c=WXC(w.code),wet=/pioggia|rovesci|temporali/.test(c),dn=dayName(d),txt=`${dn.charAt(0).toUpperCase()+dn.slice(1)} ${w.min}°–${w.max}°, ${w.rain>=40?(wet?c:c+", pioggia")+` ${w.rain}%`:c}`;
+  return manualOn(d)?`<p class="note wx">${txt} · a mano <button class="link" id="wxback">Usa il meteo</button></p>`:`<p class="note wx">${txt}${td?` <button class="link" id="wxr">Aggiorna</button>`:""}</p>`}
 function swap(k){
-  const {temp:t,occ}=S.prefs,taste=pairTaste(),c=cur.list[k];
-  const tl0=S.looks.find(l=>l.date===today()),wk=tl0?tl0.items.slice().sort().join(","):null;
+  const t=dayT(),occ=dayOcc(),taste=pairTaste(),c=cur.list[k];
+  const tl0=isToday()?S.looks.find(l=>l.date===today()):null,wk=tl0?tl0.items.slice().sort().join(","):null;
   const lay0=layerOf(cur.list),role=c.cat!=="top"||!lay0?"":c===lay0?"layer":"base";
   const opts=cands(c.cat,t,occ).filter(i=>i.id!==c.id&&!cur.list.includes(i)&&(role==="layer"?i.layer:role==="base"?isTee(i):!i.layer&&aloneOk(i))).map(i=>{const l=cur.list.slice();l[k]=i;if(wk&&l.map(x=>x.id).sort().join(",")===wk)return null;const e=evaluate(l,taste);return e&&{l,e,f:e.s+ruleVerdict(l,t,occ,taste).raw*6}}).filter(Boolean).sort((a,b)=>b.f-a.f);
   if(!opts.length)return toast(`Nessun'altra scelta per "${CATS[c.cat]}" che stia bene con il resto`);
@@ -617,34 +652,220 @@ function reasons(){const r=[...cur.notes];
   if(cur.noO)r.push({w:1,t:"Fa freddo, ma non hai un capospalla adatto a questa occasione."});
   return r}
 
+// ===== giorni: oggi e i prossimi 6, ciascuno con il suo meteo =====
+let day=null,pin=null;
+const selDay=()=>day&&day>today()?day:today();
+const isToday=()=>selDay()===today();
+const addDays=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const dayName=s=>{const n=diff(today(),s);return n===0?"oggi":n===1?"domani":new Date(s+"T12:00").toLocaleDateString("it-IT",{weekday:"long"})};
+const dayShort=s=>{const n=diff(today(),s);return n===0?"Oggi":n===1?"Domani":new Date(s+"T12:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric"})};
+function wxFor(d){if(d===today())return wxToday();const w=S.prefs.wx;return w&&Array.isArray(w.days)&&w.days.find(x=>x.date===d)||null}
+const clampT=v=>Math.max(-5,Math.min(38,Math.round(v)));
+function dayT(d=selDay()){if(d===today())return S.prefs.temp;const o=S.prefs.dt&&S.prefs.dt[d];if(o!=null)return o;const w=wxFor(d);return w?clampT(w.t):S.prefs.temp}
+function dayOcc(d=selDay()){return d===today()?S.prefs.occ:(S.prefs.docc&&OCCS[S.prefs.docc[d]]?S.prefs.docc[d]:S.prefs.occ)}
+function manualOn(d=selDay()){return d===today()?S.prefs.manual===today():!!(S.prefs.dt&&S.prefs.dt[d]!=null)}
+function setDayT(v,d=selDay()){if(d===today()){S.prefs.temp=v;if(wxToday())S.prefs.manual=today()}else{S.prefs.dt=S.prefs.dt||{};S.prefs.dt[d]=v}}
+function setDayOcc(v,d=selDay()){if(d===today())S.prefs.occ=v;else{S.prefs.docc=S.prefs.docc||{};S.prefs.docc[d]=v}}
+function clearManual(d=selDay()){if(d===today()){delete S.prefs.manual;applyWx()}else if(S.prefs.dt)delete S.prefs.dt[d]}
+const planFor=d=>S.plans&&S.plans[d]&&Array.isArray(S.plans[d].items)?S.plans[d]:null;
+function plannedElse(d){const s=new Set();for(const[k,p]of Object.entries(S.plans||{}))if(k!==d&&k>=today()&&Math.abs(diff(k,d))<=3&&Array.isArray(p.items))p.items.forEach(x=>s.add(x));return s}
+function planDay(){const d=selDay();if(!cur||cur.empty)return;S.plans=S.plans||{};
+  S.plans[d]={items:cur.list.map(i=>i.id),occ:dayOcc(),temp:dayT(),stylist:cur.ai||(cur.rv&&{voto:cur.rv.voto,giudizio:cur.rv.giudizio})||null};
+  save();cur=null;shown.clear();render();window.scrollTo(0,0);toast(`In programma per ${dayName(d)}`)}
+function unplan(d=selDay()){if(S.plans)delete S.plans[d];save();cur=null;render();toast("Tolto dal programma")}
+function cleanDays(){const t=today();for(const o of[S.plans,S.prefs&&S.prefs.dt,S.prefs&&S.prefs.docc])if(o)for(const k of Object.keys(o))if(k<t)delete o[k]}
+function buildAround(id){pin=id;aiCtl&&aiCtl.abort();closeSheet();cur=null;shown.clear();go("oggi")}
+
+// ===== ricerca nell'armadio =====
+const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+const match=(i,q)=>{const h=norm([i.name,i.brand,i.descr,cname(i.color),i.color,CATS[i.cat]].join(" "));return q.split(/\s+/).every(w=>h.includes(w))};
+let aq="",aqRaw="",af={col:"",sea:"",occ:"",sort:"ins"};
+function armList(){
+  let L=S.items.filter(i=>(catF==="tutti"||i.cat===catF)&&(!aq||match(i,aq))&&(!af.col||i.color===af.col)&&(!af.sea||i.seasons.includes(af.sea))&&(!af.occ||i.occ.includes(af.occ)));
+  const n=i=>looksWith(i.id).length;
+  if(af.sort==="nuovi")L=L.slice().reverse();
+  else if(af.sort==="meno")L=L.slice().sort((a,b)=>n(a)-n(b)||(lastWorn(a.id)||"").localeCompare(lastWorn(b.id)||""));
+  else if(af.sort==="piu")L=L.slice().sort((a,b)=>n(b)-n(a));
+  else if(af.sort==="prezzo")L=L.slice().sort((a,b)=>(+b.price||0)-(+a.price||0));
+  else if(af.sort==="nome")L=L.slice().sort((a,b)=>a.name.localeCompare(b.name,"it"));
+  return L}
+const filtOn=()=>!!(aq||af.col||af.sea||af.occ||catF!=="tutti");
+const cntTxt=L=>filtOn()?`${L.length} di ${S.items.length} capi`:`${S.items.length} capi`;
+function gridHTML(list){
+  if(list.length)return `<div class="grid">${list.map(i=>`<button class="card" data-edit="${i.id}">${frame(i)}<span class="nm">${esc(i.name)}</span><span class="mt">${looksWith(i.id).length} look</span></button>`).join("")}</div>`;
+  if(aq||af.col||af.sea||af.occ)return `<div class="empty"><h3>Nessun capo trovato</h3><p class="note">Nessun capo corrisponde alla ricerca e ai filtri scelti.</p><button class="btn small" id="clr">Azzera ricerca e filtri</button></div>`;
+  return `<div class="empty"><h3>Nessun capo qui</h3><p class="note">Fotografa il capo steso su una superficie chiara, con luce naturale.</p><button class="btn small" id="add2">Aggiungi un capo</button></div>`}
+function bindGrid(){
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editItem(getItem(b.dataset.edit)));
+  const a2=document.getElementById("add2");if(a2)a2.onclick=()=>editItem(null);
+  const c=document.getElementById("clr");if(c)c.onclick=()=>{aq=aqRaw="";af={...af,col:"",sea:"",occ:""};render()}}
+
+// ===== componi tu: scegli i capi, il voto si aggiorna =====
+function compose(){
+  const t=dayT(),occ=dayOcc(),s0=seasonsFor(t);
+  const sel={top:null,layer:null,dress:null,bottom:null,shoes:null,outer:null};
+  if(cur&&!cur.empty&&cur.list){const lay=layerOf(cur.list);for(const i of cur.list){if(i===lay)sel.layer=i.id;else if(!sel[i.cat])sel[i.cat]=i.id}}
+  const init={...sel};
+  const fit=i=>(i.seasons.some(s=>s0.includes(s))?2:0)+(i.occ.includes(occ)?1:0);
+  const rows=[["top","Sopra",i=>i.cat==="top"&&!i.layer],...(S.items.some(i=>i.layer)?[["layer","Aperta sopra la maglietta",i=>i.cat==="top"&&i.layer]]:[]),...(S.items.some(i=>i.cat==="dress")?[["dress","Intero",i=>i.cat==="dress"]]:[]),["bottom","Sotto",i=>i.cat==="bottom"],["shoes","Scarpe",i=>i.cat==="shoes"],["outer","Capospalla",i=>i.cat==="outer"]];
+  let q="";
+  const list=()=>["top","dress","layer","bottom","shoes","outer"].map(k=>sel[k]&&getItem(sel[k])).filter(Boolean);
+  const valid=L=>{const h=c=>L.some(i=>i.cat===c);return (h("top")||h("dress"))&&(h("bottom")||h("dress"))&&h("shoes")};
+  const rowHTML=([k,lab,f])=>{const its=S.items.filter(f).filter(i=>!q||match(i,q)||sel[k]===i.id).sort((a,b)=>(init[k]===b.id)-(init[k]===a.id)||fit(b)-fit(a)||a.name.localeCompare(b.name,"it"));
+    return `<div class="fld"><span class="lbl">${lab}</span><div class="pick" data-row="${k}"><button type="button" data-pk="" aria-pressed="${!sel[k]}"><div class="none">Nessuno</div></button>${its.map(i=>`<button type="button" data-pk="${i.id}" aria-pressed="${sel[k]===i.id}">${frame(i,false)}<span>${esc(i.name)}</span></button>`).join("")}</div></div>`};
+  const vHTML=()=>{const L=list();if(!valid(L))return `<p class="note">Scegli almeno un capo sopra, uno sotto e le scarpe: il voto si aggiorna a ogni scelta.</p>`;
+    return verdictHTML(ruleVerdict(L,t,occ,pairTaste()),`Il tuo look · ${t}° · ${OCCS[occ].toLowerCase()}`)};
+  sheet(`<div class="top"><div><span class="lbl">${fmtLong(selDay())}</span><h2>Componi <em>tu</em></h2></div><button class="link" id="x">Chiudi</button></div>
+    <input type="search" id="cq" placeholder="Cerca un capo: nome, marca, colore" autocomplete="off" aria-label="Cerca un capo">
+    <div id="rows" class="fld" style="gap:18px">${rows.map(rowHTML).join("")}</div>
+    <div id="cv">${vHTML()}</div>
+    <div class="row"><button class="btn solid" id="use">Usa questo look</button></div>`,pane=>{
+    const $q=s=>pane.querySelector(s);$q("#x").onclick=closeSheet;
+    const bindRows=()=>pane.querySelectorAll(".pick").forEach(r=>r.onclick=e=>{const b=e.target.closest("[data-pk]");if(!b)return;const k=r.dataset.row;sel[k]=b.dataset.pk||null;
+      if(k==="dress"&&sel.dress){sel.top=sel.bottom=sel.layer=null}else if((k==="top"||k==="bottom")&&sel[k])sel.dress=null;
+      pane.querySelectorAll(".pick").forEach(rr=>{const kk=rr.dataset.row;rr.querySelectorAll("[data-pk]").forEach(x=>x.setAttribute("aria-pressed",String((x.dataset.pk||null)===sel[kk])))});
+      $q("#cv").innerHTML=vHTML()});
+    bindRows();
+    $q("#cq").oninput=e=>{q=norm(e.target.value.trim());$q("#rows").innerHTML=rows.map(rowHTML).join("");bindRows()};
+    $q("#use").onclick=()=>{const L=list();if(!valid(L))return toast("Manca ancora un capo sopra, sotto o le scarpe");aiCtl&&aiCtl.abort();pin=null;
+      cur={list:L,notes:[{t:"Look composto da te."}],rv:ruleVerdict(L,t,occ,pairTaste()),cands:[{list:L,notes:[]}],custom:true,aiState:AI?"queued":null};closeSheet();render();window.scrollTo(0,0)}});
+}
+
+// ===== lo compro? =====
+const TYPES=[["t-shirt",/t-?shirt|maglietta|\btee\b/i],["polo",/\bpolo\b/i],["canotta",/canotta/i],["camicia",/camicia|overshirt/i],["felpa",/felpa|hoodie/i],["dolcevita",/dolcevita/i],["cardigan",/cardigan/i],["maglione",/maglion|pullover|girocollo|maglia/i],["jeans",/jeans/i],["chino",/chino/i],["bermuda",/bermuda|shorts?\b|pantaloncin/i],["pantalone",/pantalon|jogger|cargo/i],["sneaker",/sneaker/i],["stivaletto",/stival|chelsea|boot/i],["derby",/derby|oxford|stringat/i],["mocassino",/mocassin|loafer/i],["cappotto",/cappotto/i],["piumino",/piumino|parka/i],["blazer",/blazer/i],["giacca",/giacca|giubbott|bomber|pile/i]];
+const typeOf=i=>{const s=i.name+" "+(i.descr||"");const m=TYPES.find(([,r])=>r.test(s));return m?m[0]:null};
+const REP_T={inverno:6,autunno:13,primavera:17,estate:26};
+function comboSpace(x){
+  const sp=[];
+  for(const s of x.seasons)for(const occ of x.occ){const t=REP_T[s];
+    const ok=i=>i.id!==x.id&&i.seasons.includes(s)&&i.occ.includes(occ)&&warmOk(i,t)&&coolOk(i,t);
+    const alone=i=>!i.layer&&(!(i.under||/canotta/i.test(i.name))||s==="estate");
+    const F=c=>S.items.filter(i=>i.cat===c&&!i.example&&ok(i));
+    const rows=x.cat==="dress"?[[x],F("shoes")]:[x.cat==="top"?[x]:F("top").filter(alone),x.cat==="bottom"?[x]:F("bottom"),x.cat==="shoes"?[x]:F("shoes")];
+    if(x.cat==="outer")rows.push([x]);else if(t<16)rows.push(F("outer"));
+    if(rows.every(r=>r.length))sp.push({s,occ,t,rows,m:rows.reduce((p,r)=>p*r.length,1)})}
+  return sp}
+function scoreItem(x,N){
+  const sp=comboSpace(x),taste=pairTaste(),tot=sp.reduce((a,z)=>a+z.m,0);
+  const seen=new Set(),partners=new Set(),best=[];let n=0,good=0;
+  const one=(z,L)=>{const key=z.occ+":"+L.map(i=>i.id).sort().join(",");if(seen.has(key))return;seen.add(key);n++;
+    if(!evaluate(L,taste))return;const v=ruleVerdict(L,z.t,z.occ,taste,{noWx:true,season:z.s});
+    if(v.voto>=7){good++;L.forEach(i=>{if(i.id!==x.id)partners.add(i.id)});best.push({L,v:v.voto,occ:z.occ,s:z.s,r:Math.random()})}};
+  const at=(z,k)=>{const L=[];for(const r of z.rows){L.push(r[k%r.length]);k=Math.floor(k/r.length)}return L};
+  if(tot<=N){for(const z of sp)for(let k=0;k<z.m;k++)one(z,at(z,k))}
+  else for(let d=0;d<N*1.5&&n<N;d++){let r=Math.random()*tot,z=sp[sp.length-1];for(const y of sp){if(r<y.m){z=y;break}r-=y.m}one(z,at(z,Math.floor(Math.random()*z.m)))}
+  best.sort((a,b)=>b.v-a.v||a.r-b.r);const shown=[],keys=new Set();for(const b of best){const k=b.L.map(i=>i.id).sort().join(",");if(keys.has(k))continue;keys.add(k);shown.push(b);if(shown.length>=3)break}
+  return {n,good,ratio:n?good/n:0,partners,best:shown}}
+function buyVerdict(x){
+  const r=scoreItem(x,900);
+  const peers=S.items.filter(i=>i.cat===x.cat&&!i.example),smp=peers.slice().sort(()=>Math.random()-.5).slice(0,10);
+  const rs=smp.map(i=>scoreItem(i,160)).filter(z=>z.n),avg=rs.length?rs.reduce((a,z)=>a+z.ratio,0)/rs.length:null;
+  const ty=typeOf(x);
+  const same=x.color==="fantasia"?[]:peers.filter(i=>i.color===x.color&&typeOf(i)===ty);
+  const near=ty?peers.filter(i=>!same.includes(i)&&typeOf(i)===ty&&(x.color==="fantasia"?i.color==="fantasia":famOf(i.color)&&famOf(i.color)===famOf(x.color))):[];
+  const catN=peers.length,gap=catN<({outer:4,shoes:5,bottom:6,dress:1}[x.cat]??8);
+  const catL={top:"capi sopra",bottom:"capi sotto",shoes:"paia di scarpe",outer:"capispalla",dress:"capi interi"}[x.cat];
+  const pct=v=>Math.round(v*100);let k,why;
+  if(!r.n){k="no";why="Con i capi che hai non riesco a formare un outfit nelle stagioni e occasioni che hai indicato."}
+  else if(same.length&&!gap){k=same.length>=2||(avg!=null&&r.ratio<=avg)?"no":"forse";why=`Hai già ${same.length===1?"un capo quasi uguale":same.length+" capi quasi uguali"}: ${same.slice(0,2).map(i=>i.name).join(", ")}.${k==="forse"?" Si abbina un po' meglio, ma aggiunge poco.":""}`}
+  else if(gap&&(avg==null||r.ratio>=avg*.8)&&r.good){k="si";why=`Hai solo ${catN} ${catL}: questo riempie un vuoto e si abbina bene con ${r.partners.size} dei tuoi capi.`}
+  else if(avg!=null&&r.ratio>=avg*1.1&&r.partners.size>=5){k="si";why=`Funziona con più capi della media dei tuoi ${catL}: allarga davvero le combinazioni.`}
+  else if((avg!=null&&r.ratio<avg*.6)||r.partners.size<4){k="no";why=r.partners.size<4?`Si abbina bene solo con ${r.partners.size} dei tuoi capi: resterebbe spesso nell'armadio.`:`Si abbina meno della media dei tuoi ${catL}: ci sono scelte più versatili.`}
+  else{k="forse";why=`Si abbina come la media dei tuoi ${catL}${near.length?` e hai già qualcosa di simile`:""}: compralo solo se ti piace davvero.`}
+  return {k,why,r,avg,same,near:near.slice(0,4),pct,catL}}
+function buyCheck(prev){
+  const it=prev?{...prev,seasons:[...prev.seasons],occ:[...prev.occ]}:{id:"x-new",name:"",cat:"top",color:"nero",seasons:["primavera","autunno"],occ:["casual"],price:"",descr:"",source:""};
+  let blob=prev&&prev._blob||null,url=blob?URL.createObjectURL(blob):null;
+  const pv=()=>url?`<img src="${url}" alt="">`:sil(it.cat,it.color);
+  sheet(`<form id="bf" class="fld" style="gap:22px" novalidate>
+    <div class="top"><div><span class="lbl">Prima di comprare</span><h2>Lo <em>compro</em>?</h2></div><button type="button" class="link" id="x">Chiudi</button></div>
+    <div class="ph-in"><div class="frame" id="pv">${pv()}</div><div class="fld"><label class="btn small" for="ph">${blob?"Cambia foto":"Foto o screenshot"}</label><input id="ph" type="file" accept="image/*" hidden><span class="note" id="rec">${AI&&AIimg?"Lo stylist lo riconosce e compila la scheda.":"Dal colore della foto propongo il colore del capo."}</span></div></div>
+    <label class="fld"><span class="lbl">Cos'è</span><input type="text" id="nm" maxlength="60" placeholder="Camicia di lino azzurra" value="${esc(it.name)}"></label>
+    <div class="fld"><span class="lbl">Categoria</span><div class="opts">${Object.entries(CATS).map(([k,v])=>`<label class="opt"><input type="radio" name="cat" value="${k}" ${it.cat===k?"checked":""}>${v}</label>`).join("")}</div></div>
+    <div class="fld"><span class="lbl">Colore <span class="muted" id="cn" style="letter-spacing:.06em;text-transform:none">${cname(it.color)}</span></span><div class="swatches">${Object.keys(COLORS).map(k=>`<label><input type="radio" name="col" value="${k}" ${it.color===k?"checked":""} aria-label="${cname(k)}"><span style="background:${swatchCss(k)}"></span></label>`).join("")}</div></div>
+    <div class="fld"><span class="lbl">Stagioni</span><div class="opts">${SEASONS.map(s=>`<label class="opt"><input type="checkbox" name="sea" value="${s}" ${it.seasons.includes(s)?"checked":""}>${s}</label>`).join("")}</div></div>
+    <div class="fld"><span class="lbl">Occasioni</span><div class="opts">${Object.entries(OCCS).map(([k,v])=>`<label class="opt"><input type="checkbox" name="oc" value="${k}" ${it.occ.includes(k)?"checked":""}>${v}</label>`).join("")}</div></div>
+    <label class="fld"><span class="lbl">Dettagli</span><input type="text" id="ds" maxlength="120" placeholder="Slim, cotone pesante, maniche corte" value="${esc(it.descr||"")}"></label>
+    <label class="fld"><span class="lbl">Prezzo, in euro</span><input type="text" id="pr" inputmode="decimal" placeholder="Facoltativo" value="${esc(String(it.price).replace(".",","))}"></label>
+    <label class="fld"><span class="lbl">Link del negozio</span><input type="text" id="lk" inputmode="url" placeholder="Facoltativo, resta salvato col capo" value="${esc(it.source||"")}"></label>
+    <p class="err" id="er" hidden></p>
+    <div class="row"><button class="btn solid" type="submit">Valuta</button></div></form>`,pane=>{const q=s=>pane.querySelector(s);
+    q("#x").onclick=closeSheet;onSheetClose=()=>{if(url)URL.revokeObjectURL(url)};
+    const refresh=()=>{q("#pv").innerHTML=pv()};
+    pane.querySelectorAll("input[name=cat]").forEach(x=>x.onchange=()=>{it.cat=x.value;refresh()});
+    pane.querySelectorAll("input[name=col]").forEach(x=>x.onchange=()=>{it.color=x.value;q("#cn").textContent=cname(x.value);refresh()});
+    q("#ph").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await readImage(f,900);blob=r.blob;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(r.blob);
+      if(r.tint){const c=nearestColor(r.tint);it.color=c;const inp=pane.querySelector(`input[name=col][value="${c}"]`);if(inp)inp.checked=true;q("#cn").textContent=cname(c)+" (dalla foto)"}refresh();recognize(r.blob,pane,it,refresh)}catch(err){toast("Non riesco a leggere questa immagine")}};
+    q("#bf").onsubmit=e=>{e.preventDefault();
+      it.seasons=[...pane.querySelectorAll("input[name=sea]:checked")].map(x=>x.value);it.occ=[...pane.querySelectorAll("input[name=oc]:checked")].map(x=>x.value);
+      it.name=q("#nm").value.trim()||`${CATS[it.cat]} ${cname(it.color)}`;it.descr=q("#ds").value.trim();it.source=q("#lk").value.trim();
+      {const v=parseFloat(q("#pr").value.replace(/\s|€/g,"").replace(",","."));it.price=isFinite(v)&&v>0?Math.round(v*100)/100:""}
+      const er=q("#er");if(!it.seasons.length||!it.occ.length){er.hidden=false;er.textContent="Servono almeno una stagione e un'occasione.";return}
+      if(!S.items.some(i=>!i.example)){er.hidden=false;er.textContent="Prima inserisci i tuoi capi nell'armadio: il confronto si fa con quelli.";return}
+      buyResult(it,blob)}});
+}
+function buyResult(it,blob){
+  const v=buyVerdict(it),lab={si:"Compralo",forse:"Pensaci",no:"Lascia stare"}[v.k];
+  let url=blob?URL.createObjectURL(blob):null;
+  const th=i=>`<div class="th">${i.photo&&PH[i.photo]?img(i.photo):sil(i.cat,i.color)}</div>`;
+  const pc=i=>i===it?(url?`<div class="frame"><img src="${url}" alt=""></div>`:frame(i,false)):frame(i,false);
+  const sims=[...v.same,...v.near.filter(i=>!v.same.includes(i))].slice(0,4);
+  sheet(`<div class="top"><div><span class="lbl">Lo compro?</span><h2>${esc(it.name)}</h2></div><button class="link" id="x">Chiudi</button></div>
+    <div class="bres"><div class="frame">${url?`<img src="${url}" alt="">`:sil(it.cat,it.color)}</div><div class="tx"><span class="lbl">Il verdetto</span><b class="vd ${v.k}">${lab}</b><p class="note" style="color:var(--fg)">${esc(v.why)}</p></div></div>
+    <div class="figs"><div class="fig"><b>${v.r.partners.size}</b><span>tuoi capi con cui si abbina bene</span></div><div class="fig"><b>${v.pct(v.r.ratio)}%</b><span>delle combinazioni prende 7 o più</span></div><div class="fig"><b>${v.avg==null?"—":v.pct(v.avg)+"%"}</b><span>la media dei tuoi ${v.catL}</span></div></div>
+    ${sims.length?`<div class="fld"><span class="lbl">Simili che hai già</span><div class="list">${sims.map(i=>`<div class="li">${th(i)}<div class="tx"><div>${esc(i.name)}</div><div class="note">${v.same.includes(i)?"Stesso tipo e stesso colore":"Stesso tipo, colore vicino"}</div></div><div class="num">${looksWith(i.id).length} look</div></div>`).join("")}</div></div>`:""}
+    ${v.r.best.length?`<div class="fld"><span class="lbl">I migliori abbinamenti con i tuoi capi</span>${v.r.best.map(b=>`<div class="ofit"><div class="outfit">${b.L.slice(0,4).map(pc).join("")}</div><div class="d"><span>${OCCS[b.occ]} · ${b.s}</span><b>${b.v}/10</b></div></div>`).join("")}</div>`:""}
+    ${+it.price>0?`<p class="note">A ${eur(+it.price)}, per arrivare a 5 € a utilizzo devi metterlo ${Math.ceil(it.price/5)} volte.</p>`:""}
+    <div class="row"><button class="btn solid" id="got">L'ho comprato: aggiungilo</button><button class="btn line" id="ed">Modifica i dati</button></div>
+    <button class="link" id="again">Valuta un altro capo</button>`,pane=>{const q=s=>pane.querySelector(s);
+    q("#x").onclick=closeSheet;onSheetClose=()=>{if(url)URL.revokeObjectURL(url)};
+    q("#ed").onclick=()=>buyCheck({...it,_blob:blob});
+    q("#again").onclick=()=>buyCheck();
+    q("#got").onclick=async()=>{q("#got").disabled=true;const n={id:uid(),name:clip(it.name,60),cat:it.cat,color:it.color,seasons:it.seasons,occ:it.occ,price:it.price,descr:clip(it.descr,120),photo:null,source:clip(it.source,500),brand:""};
+      if(blob)n.photo=await savePhoto(blob);S.items.push(n);save();closeSheet();cur=null;render();toast("Capo aggiunto all'armadio")}});
+}
+
 // ===== viste =====
 const frame=(i,badge=true)=>`<div class="frame">${i.photo&&PH[i.photo]?img(i.photo):sil(i.cat,i.color)}${badge&&i.example?'<span class="badge">esempio</span>':""}</div>`;
-const lookFrame=l=>`<div class="frame">${l.photo&&PH[l.photo]?img(l.photo):`<div class="collage">${l.items.slice(0,4).map(getItem).filter(Boolean).map(i=>`<div>${i.photo&&PH[i.photo]?img(i.photo):sil(i.cat,i.color)}</div>`).join("")}</div><span class="nophoto">Senza foto</span>`}</div>`;
+const lookFrame=(l,plain)=>`<div class="frame">${l.photo&&PH[l.photo]?img(l.photo):`<div class="collage">${l.items.slice(0,4).map(getItem).filter(Boolean).map(i=>`<div>${i.photo&&PH[i.photo]?img(i.photo):sil(i.cat,i.color)}</div>`).join("")}</div>${plain?"":'<span class="nophoto">Senza foto</span>'}`}</div>`;
 const thumbs={up:'<svg viewBox="0 0 16 16"><path d="M5 7v7H2V7zM5 7l3-5c1.2 0 1.8.8 1.6 2L9 7h4c.8 0 1.3.7 1.1 1.4l-1.3 4.7c-.2.6-.7.9-1.3.9H5"/></svg>',dn:'<svg viewBox="0 0 16 16"><path d="M5 9V2H2v7zM5 9l3 5c1.2 0 1.8-.8 1.6-2L9 9h4c.8 0 1.3-.7 1.1-1.4L12.8 2.9C12.6 2.3 12.1 2 11.5 2H5"/></svg>'};
 const voteHTML=l=>`<div class="vote" role="group" aria-label="Ti piace questo look?"><button class="up" data-vote="1" data-look="${l.id}" aria-pressed="${l.vote===1}">${thumbs.up}Mi piace</button><button class="dn" data-vote="-1" data-look="${l.id}" aria-pressed="${l.vote===-1}">${thumbs.dn}Non mi convince</button></div>`;
 
 function vOggi(){
+  const d=selDay(),td=d===today();
   if(!cur)generate();
-  const p=S.prefs,tl=S.looks.find(l=>l.date===today());
+  const t=dayT(),occ=dayOcc(),tl=td?S.looks.find(l=>l.date===d):null,pl=tl?null:planFor(d);
   let body;
-  if(cur.empty)body=`<div class="empty"><h3>Manca qualcosa</h3><p class="note">Per ${p.temp} °C e un'occasione "${OCCS[p.occ].toLowerCase()}" non trovo ${cur.miss.join(", ")}. Aggiungilo all'armadio oppure cambia temperatura o occasione.</p><button class="btn line small" data-go="armadio">Vai all'armadio</button></div>`;
-  else body=`<div class="pieces${cur.aiState==="loading"||cur.aiState==="queued"?" pending":""}">${cur.list.map((i,k)=>`<div class="piece">${frame(i)}<div class="cap"><div><div class="lbl">${i.cat==="top"&&i===layerOf(cur.list)?"Sopra, aperta":CATS[i.cat]}</div><div class="nm">${esc(i.name)}</div><div class="mt"><span class="dot" style="background:${swatchCss(i.color)}"></span>${lastTxt(i.id)}</div></div><button class="swap" data-swap="${k}" aria-label="Cambia ${esc(i.name)}">Cambia</button></div></div>`).join("")}</div>
+  if(cur.empty&&cur.pin)body=`<div class="empty"><h3>Nessun abbinamento</h3><p class="note">Con ${esc(cur.pin.name)} non trovo capi che stiano bene insieme per ${t} °C e un'occasione "${OCCS[occ].toLowerCase()}". Prova a cambiare occasione o temperatura.</p><button class="btn line small" id="unpin">Togli il capo fisso</button></div>`;
+  else if(cur.empty)body=`<div class="empty"><h3>Manca qualcosa</h3><p class="note">Per ${t} °C e un'occasione "${OCCS[occ].toLowerCase()}" non trovo ${cur.miss.join(", ")}. Aggiungilo all'armadio oppure cambia temperatura o occasione.</p><button class="btn line small" data-go="armadio">Vai all'armadio</button></div>`;
+  else body=`<div class="pieces${cur.aiState==="loading"||cur.aiState==="queued"?" pending":""}">${cur.list.map((i,k)=>`<div class="piece">${frame(i)}<div class="cap"><div><div class="lbl">${i.cat==="top"&&i===layerOf(cur.list)?"Sopra, aperta":CATS[i.cat]}</div><div class="nm">${esc(i.name)}</div><div class="mt"><span class="dot" style="background:${swatchCss(i.color)}"></span>${lastTxt(i.id)}</div></div>${i.id===pin?'<span class="swap" style="color:var(--accent)">Fisso</span>':`<button class="swap" data-swap="${k}" aria-label="Cambia ${esc(i.name)}">Cambia</button>`}</div></div>`).join("")}</div>
     ${stylistHTML(cur)}
     ${cur.ai||cur.rv?`<details class="rules"><summary class="link">Le regole applicate</summary><ul class="why">${reasons().map(r=>`<li class="${r.w?"w":""}">${esc(r.t)}</li>`).join("")}</ul></details>`:`<ul class="why">${reasons().map(r=>`<li class="${r.w?"w":""}">${esc(r.t)}</li>`).join("")}</ul>`}
-    <div class="row"><button class="btn solid" id="wear">${tl?"Sostituisci il look di oggi":"Lo indosso oggi"}</button><button class="btn line" id="regen">Un'altra proposta</button></div>`;
-  return `<header class="head"><span class="lbl">${fmtLong(today())}</span><h1>Cosa <em>indossare</em></h1></header>
+    <div class="row">${td?`<button class="btn solid" id="wear">${tl?"Sostituisci il look di oggi":"Lo indosso oggi"}</button>`:`<button class="btn solid" id="plan">${pl?"Metti questo in programma":"Programma per "+dayName(d)}</button>`}<button class="btn line" id="regen">Un'altra proposta</button></div>`;
+  const days=[...Array(7)].map((_,k)=>addDays(today(),k));
+  return `<header class="head"><span class="lbl">${fmtLong(d)}</span><h1>Cosa <em>indossare</em></h1></header>
   ${tl?`<section><span class="lbl">Il look di oggi</span><div class="today"><button class="look" data-open="${tl.id}" aria-label="Apri il look di oggi">${lookFrame(tl)}</button><div class="tx"><h3>${tl.items.map(getItem).filter(Boolean).map(i=>esc(i.name)).join(", ")}</h3>${tl.photo?"":`<button class="btn small" data-photo="${tl.id}">Aggiungi la foto</button>`}${voteHTML(tl)}<button class="link" data-del="${tl.id}">Elimina questo look</button></div></div></section>`:""}
+  ${pl?`<section><span class="lbl">In programma per ${dayName(d)}</span><div class="today"><div class="look">${lookFrame(pl,true)}</div><div class="tx"><h3>${pl.items.map(getItem).filter(Boolean).map(i=>esc(i.name)).join(", ")||"I capi di questo look sono stati eliminati"}</h3>${pl.stylist&&pl.stylist.voto?`<p class="note">Voto dello stylist: ${pl.stylist.voto}/10${pl.temp!=null?` · pensato per ${pl.temp}°`:""}</p>`:""}${td?`<div class="row"><button class="btn solid small" id="wearPlan">Lo indosso oggi</button></div>`:""}<button class="link" id="unplan">Togli dal programma</button></div></div></section>`:""}
   <section class="ctl">
-    <div class="f"><span class="lbl">Temperatura</span><div class="temp"><input type="range" id="temp" min="-5" max="38" value="${p.temp}" aria-label="Temperatura prevista in gradi"><output id="tout">${p.temp}°</output></div>${wxLine()}</div>
-    <div class="f"><span class="lbl">Occasione</span><div class="opts">${Object.entries(OCCS).map(([k,v])=>`<label class="opt"><input type="radio" name="occ" value="${k}" ${p.occ===k?"checked":""}>${v}</label>`).join("")}</div></div>
+    <div class="f"><span class="lbl">Giorno</span><div class="opts days">${days.map(x=>`<label class="opt${planFor(x)?" pl":""}"><input type="radio" name="day" value="${x}" ${x===d?"checked":""}${planFor(x)?` aria-label="${dayShort(x)}, in programma"`:""}>${dayShort(x)}</label>`).join("")}</div></div>
+    <div class="f"><span class="lbl">Temperatura</span><div class="temp"><input type="range" id="temp" min="-5" max="38" value="${t}" aria-label="Temperatura prevista in gradi"><output id="tout">${t}°</output></div>${wxLine()}</div>
+    <div class="f"><span class="lbl">Occasione</span><div class="opts">${Object.entries(OCCS).map(([k,v])=>`<label class="opt"><input type="radio" name="occ" value="${k}" ${occ===k?"checked":""}>${v}</label>`).join("")}</div></div>
   </section>
-  <section><div class="sec-h"><h2>${tl?"Un'alternativa":"La proposta"}</h2></div>${body}</section>`;
+  <section><div class="sec-h"><h2>${tl||pl?"Un'alternativa":"La proposta"}</h2><button class="link" id="compose">Componi tu</button></div>${pin&&getItem(pin)?`<p class="note">Costruito attorno a <span style="color:var(--fg)">${esc(getItem(pin).name)}</span> · <button class="link" id="unpin2" style="min-height:0;padding:0">Togli</button></p>`:""}${body}</section>`;
 }
 function vArmadio(){
-  const list=S.items.filter(i=>catF==="tutti"||i.cat===catF),ex=S.items.some(i=>i.example);
-  return `<header class="head"><div class="row"><div><span class="lbl">${S.items.length} capi</span><h1>Armadio</h1></div><div class="row"><button class="btn line small" id="bk">Backup</button><label class="btn line small" for="imp">Importa</label><input id="imp" type="file" accept=".json,application/json" hidden><button class="btn solid small" id="add">Aggiungi</button></div></div></header>
+  const list=armList(),ex=S.items.some(i=>i.example),nf=[af.col,af.sea,af.occ].filter(Boolean).length+(af.sort!=="ins"?1:0);
+  const sel=(id,k,opts)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${af[k]===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  return `<header class="head"><div class="row"><div><span class="lbl" id="cnt">${cntTxt(list)}</span><h1>Armadio</h1></div><div class="row"><button class="btn line small" id="bk">Backup</button><label class="btn line small" for="imp">Importa</label><input id="imp" type="file" accept=".json,application/json" hidden><button class="btn solid small" id="add">Aggiungi</button></div></div></header>
   <div class="opts">${[["tutti","Tutto"],...Object.entries(CATS).filter(([k])=>k!=="dress"||S.items.some(i=>i.cat==="dress"))].map(([k,v])=>`<label class="opt"><input type="radio" name="cf" value="${k}" ${catF===k?"checked":""}>${v}</label>`).join("")}</div>
-  ${list.length?`<div class="grid">${list.map(i=>`<button class="card" data-edit="${i.id}">${frame(i)}<span class="nm">${esc(i.name)}</span><span class="mt">${looksWith(i.id).length} look</span></button>`).join("")}</div>`:`<div class="empty"><h3>Nessun capo qui</h3><p class="note">Fotografa il capo steso su una superficie chiara, con luce naturale.</p><button class="btn small" id="add2">Aggiungi un capo</button></div>`}
+  <div class="srch"><input type="search" id="aq" placeholder="Cerca per nome, marca o colore" value="${esc(aqRaw)}" autocomplete="off" enterkeyhint="search" aria-label="Cerca nell'armadio">
+  <details class="flts"${nf?" open":""}><summary class="link">Filtri e ordine${nf?` · ${nf} attivi`:""}</summary><div class="flt">
+    <label><span class="lbl">Colore</span>${sel("fcol","col",[["","Tutti"],...Object.keys(COLORS).filter(c=>S.items.some(i=>i.color===c)).map(c=>[c,cname(c)])])}</label>
+    <label><span class="lbl">Stagione</span>${sel("fsea","sea",[["","Tutte"],...SEASONS.map(x=>[x,x])])}</label>
+    <label><span class="lbl">Occasione</span>${sel("focc","occ",[["","Tutte"],...Object.entries(OCCS)])}</label>
+    <label><span class="lbl">Ordine</span>${sel("fsort","sort",[["ins","Come inseriti"],["nuovi","Ultimi aggiunti"],["meno","Meno indossati"],["piu","Più indossati"],["prezzo","Prezzo più alto"],["nome","Nome"]])}</label>
+  </div></details></div>
+  <div id="gw">${gridHTML(list)}</div>
   ${ex?`<section class="empty" style="text-align:left;align-items:flex-start"><h3>Sono capi di esempio</h3><p class="note">Servono a mostrarti come funziona l'app. Quando avrai inserito i tuoi, toglili.</p><button class="btn danger small" id="clearEx">Rimuovi gli esempi</button></section>`:""}
   <p class="note">Foto e dati restano solo su questo telefono.</p>`;
 }
@@ -665,6 +886,7 @@ function vStats(){
   const mx=Math.max(1,...cpw.map(x=>x.c));
   const th=i=>`<div class="th">${i.photo&&PH[i.photo]?img(i.photo):sil(i.cat,i.color)}</div>`;
   return `<header class="head"><span class="lbl">Uso dell'armadio</span><h1>Analisi</h1></header>
+  <section class="buy"><div class="tx"><span class="lbl">Prima di comprare</span><h2>Lo <em>compro</em>?</h2><p class="note">Fotografa il capo in negozio o fai uno screenshot dal sito: ti dico con quanti dei tuoi capi si abbina e se hai già qualcosa di simile.</p></div><button class="btn solid small" id="buy">Valuta un capo</button></section>
   <div class="figs"><div class="fig"><b>${Math.round(used.size/N*100)}%</b><span>dei capi usati negli ultimi 30 giorni</span></div><div class="fig"><b>${idle.length}</b><span>capi mai messi o fermi da 60 giorni</span></div><div class="fig"><b>${eur(val)}</b><span>valore dell'armadio</span></div></div>
   ${!S.looks.length?`<section><div class="empty"><h3>Ancora nessun dato</h3><p class="note">Ogni volta che premi "Lo indosso oggi" il look viene contato. Dopo qualche settimana qui vedi cosa usi davvero, cosa resta fermo e quanto ti costa ogni capo a utilizzo.</p></div></section>`:`
   <section><div><h2>Da rimettere in gioco</h2><p class="note">Mai indossati o fermi da più di 60 giorni. Proponili, oppure valuta se tenerli.</p></div>
@@ -689,36 +911,47 @@ function bind(){
   $$("[data-del]").forEach(b=>b.onclick=()=>{if(b.dataset.a!=="1"){b.dataset.a="1";b.textContent="Tocca di nuovo per eliminare";setTimeout(()=>{if(b.isConnected){b.dataset.a="";b.textContent="Elimina questo look"}},4000);return}deleteLook(b.dataset.del)});
   $$("[data-vote]").forEach(b=>b.onclick=()=>vote(b.dataset.look,+b.dataset.vote));
   if(tab==="oggi"){
-    const r=$("#temp");if(r){r.oninput=()=>$("#tout").textContent=r.value+"°";r.onchange=()=>{S.prefs.temp=+r.value;if(wxToday())S.prefs.manual=today();save();shown.clear();cur=null;render()}}
+    const r=$("#temp");if(r){r.oninput=()=>$("#tout").textContent=r.value+"°";r.onchange=()=>{setDayT(+r.value);save();shown.clear();cur=null;render()}}
     const wg=$("#wxgo");if(wg)wg.onclick=()=>{wg.disabled=true;wg.textContent="Leggo il meteo…";updateWx(true)};
     const wr=$("#wxr");if(wr)wr.onclick=()=>{wr.disabled=true;wr.textContent="Aggiorno…";updateWx(true)};
-    const wb=$("#wxback");if(wb)wb.onclick=()=>{delete S.prefs.manual;applyWx();save();shown.clear();cur=null;render()};
-    $$("input[name=occ]").forEach(x=>x.onchange=()=>{S.prefs.occ=x.value;save();shown.clear();cur=null;render()});
+    const wb=$("#wxback");if(wb)wb.onclick=()=>{clearManual();save();shown.clear();cur=null;render()};
+    $$("input[name=occ]").forEach(x=>x.onchange=()=>{setDayOcc(x.value);save();shown.clear();cur=null;render()});
+    $$("input[name=day]").forEach(x=>x.onchange=()=>{aiCtl&&aiCtl.abort();day=x.value===today()?null:x.value;shown.clear();cur=null;render()});
+    $("#plan")&&($("#plan").onclick=planDay);
+    $("#unplan")&&($("#unplan").onclick=()=>unplan());
+    $("#wearPlan")&&($("#wearPlan").onclick=()=>{const p=planFor(today());if(p)wear(p)});
+    $("#compose")&&($("#compose").onclick=compose);
+    ["#unpin","#unpin2"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{pin=null;aiCtl&&aiCtl.abort();shown.clear();cur=null;render()}});
     $("#regen")&&($("#regen").onclick=()=>{aiCtl&&aiCtl.abort();generate();render()});
     $("#askAI")&&($("#askAI").onclick=()=>{cur.aiState="queued";render()});
-    $("#wear")&&($("#wear").onclick=wear);
+    $("#wear")&&($("#wear").onclick=()=>wear());
     $$("[data-swap]").forEach(b=>b.onclick=()=>swap(+b.dataset.swap));
   }
   if(tab==="armadio"){
-    [$("#add"),$("#add2")].forEach(b=>b&&(b.onclick=()=>editItem(null)));
+    $("#add").onclick=()=>editItem(null);
     $("#imp").onchange=e=>importItems(e.target.files[0]);
     $("#bk").onclick=exportBackup;
     $$("input[name=cf]").forEach(x=>x.onchange=()=>{catF=x.value;render()});
-    $$("[data-edit]").forEach(b=>b.onclick=()=>editItem(getItem(b.dataset.edit)));
+    const upd=()=>{const L=armList();$("#gw").innerHTML=gridHTML(L);$("#cnt").textContent=cntTxt(L);bindGrid()};
+    $("#aq").oninput=e=>{aqRaw=e.target.value;aq=norm(aqRaw.trim());upd()};
+    [["#fcol","col"],["#fsea","sea"],["#focc","occ"],["#fsort","sort"]].forEach(([q,k])=>$(q).onchange=e=>{af[k]=e.target.value;upd()});
+    bindGrid();
     const c=$("#clearEx");if(c)c.onclick=()=>{if(!c.dataset.a){c.dataset.a=1;c.textContent="Tocca di nuovo per confermare";return}
       const gone=new Set(S.items.filter(i=>i.example).map(i=>i.id));S.items=S.items.filter(i=>!i.example);
       S.looks=S.looks.filter(l=>!l.example).map(l=>({...l,items:l.items.filter(x=>!gone.has(x))}));save();cur=null;render();toast("Esempi rimossi")};
   }
+  if(tab==="stats")$("#buy").onclick=()=>buyCheck();
   if(tab==="look")$$("input[name=lf]").forEach(x=>x.onchange=()=>{lookF=x.value;render()});
 }
 
 // ===== azioni sui look =====
 function vote(id,v){const l=S.looks.find(x=>x.id===id);if(!l)return;l.vote=l.vote===v?null:v;save();
   if(document.querySelector("#sheet .pane"))openLook(id);render();toast(l.vote===1?"Look tra i preferiti":l.vote===-1?"Lo terrò in fondo alle proposte":"Voto tolto")}
-function wear(){
+function wear(pl){
   const d=today(),old=S.looks.find(l=>l.date===d);
-  const look={id:uid(),date:d,items:cur.list.map(i=>i.id),photo:null,vote:null,stylist:cur.ai||(cur.rv&&{voto:cur.rv.voto,giudizio:cur.rv.giudizio})||null,occ:S.prefs.occ,temp:S.prefs.temp};
+  const look={id:uid(),date:d,items:pl?pl.items.filter(getItem):cur.list.map(i=>i.id),photo:null,vote:null,stylist:pl?pl.stylist||null:cur.ai||(cur.rv&&{voto:cur.rv.voto,giudizio:cur.rv.giudizio})||null,occ:pl?pl.occ||S.prefs.occ:S.prefs.occ,temp:S.prefs.temp};
   if(old)S.looks=S.looks.filter(l=>l!==old);
+  if(pl&&S.plans)delete S.plans[d];
   S.looks.push(look);save();cur=null;shown.clear();render();
   const keep=()=>{if(old){dropPhoto(old.photo);dropPhoto(old.photoBack)}};
   sheet(`<div class="top"><div><span class="lbl">Look salvato</span><h2>Adesso la <em>foto</em></h2></div></div>
@@ -726,7 +959,7 @@ function wear(){
     <div class="row"><label class="btn solid" for="lp">Scatta o scegli la foto</label><input id="lp" type="file" accept="image/*" hidden><button class="btn line" id="later">Più tardi</button></div>
     <button class="link" id="undo">Annulla, non lo indosso</button>`,
     pane=>{onSheetClose=keep;pane.querySelector("#later").onclick=closeSheet;pane.querySelector("#lp").onchange=e=>{const f=e.target.files[0];closeSheet();attachLookPhoto(look.id,f)};
-      pane.querySelector("#undo").onclick=()=>{onSheetClose=null;S.looks=S.looks.filter(l=>l!==look);if(old)S.looks.push(old);save();closeSheet();cur=null;render();toast(old?"Ripristinato il look di prima":"Look annullato")}});
+      pane.querySelector("#undo").onclick=()=>{onSheetClose=null;S.looks=S.looks.filter(l=>l!==look);if(old)S.looks.push(old);if(pl){S.plans=S.plans||{};S.plans[d]=pl}save();closeSheet();cur=null;render();toast(old?"Ripristinato il look di prima":"Look annullato")}});
 }
 function pickLookPhoto(id){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>attachLookPhoto(id,i.files[0]);i.click()}
 async function attachLookPhoto(id,file,key="photo"){if(!file)return;const l=S.looks.find(x=>x.id===id);if(!l)return;
@@ -765,6 +998,7 @@ function editItem(item){
   sheet(`<form id="ed" class="fld" style="gap:22px" novalidate>
     <div class="top"><div><span class="lbl">${item?"Modifica":"Nuovo capo"}</span><h2>${item?esc(item.name):"Aggiungi al <em>guardaroba</em>"}</h2></div><button type="button" class="link" id="x">Chiudi</button></div>
     <div class="ph-in"><div class="frame" id="pv">${pv()}</div><div class="fld"><label class="btn small" for="ph">${it.photo?"Cambia foto":"Fotografa il capo"}</label><input id="ph" type="file" accept="image/*" hidden><span class="note" id="rec">Steso su fondo chiaro. ${AI&&AIimg?"Lo stylist lo riconosce e compila la scheda.":"Dal colore della foto propongo il colore del capo."}</span></div></div>
+    ${item?'<div><button type="button" class="btn line small" id="around">Costruisci un look attorno</button></div>':""}
     <label class="fld"><span class="lbl">Nome</span><input type="text" id="nm" maxlength="60" placeholder="Camicia di lino bianca" value="${esc(it.name)}"></label>
     <div class="fld"><span class="lbl">Categoria</span><div class="opts">${Object.entries(CATS).map(([k,v])=>`<label class="opt"><input type="radio" name="cat" value="${k}" ${it.cat===k?"checked":""}>${v}</label>`).join("")}</div></div>
     <div class="fld"><span class="lbl">Colore <span class="muted" id="cn" style="letter-spacing:.06em;text-transform:none">${cname(it.color)}</span></span><div class="swatches">${Object.keys(COLORS).map(k=>`<label><input type="radio" name="col" value="${k}" ${it.color===k?"checked":""} aria-label="${cname(k)}"><span style="background:${swatchCss(k)}"></span></label>`).join("")}</div></div>
@@ -777,6 +1011,7 @@ function editItem(item){
     <div class="row"><button class="btn solid" type="submit">Salva</button>${item?'<button type="button" class="btn danger" id="dl">Elimina</button>':""}</div></form>`,
   pane=>{const q=s=>pane.querySelector(s);
     q("#x").onclick=closeSheet;onSheetClose=()=>{if(newUrl)URL.revokeObjectURL(newUrl)};
+    if(q("#around"))q("#around").onclick=()=>buildAround(it.id);
     const refresh=()=>{q("#pv").innerHTML=pv()};
     pane.querySelectorAll("input[name=cat]").forEach(x=>x.onchange=()=>{it.cat=x.value;refresh()});
     pane.querySelectorAll("input[name=col]").forEach(x=>x.onchange=()=>{it.color=x.value;q("#cn").textContent=cname(x.value);refresh()});
@@ -874,13 +1109,15 @@ const WXC=c=>c==null?"":c===0?"sereno":c<=2?"poco nuvoloso":c===3?"nuvoloso":c<=
 let wxBusy=false;
 const wxToday=()=>{const w=S.prefs.wx;return w&&w.date===today()?w:null};
 async function fetchWx(lat,lon){
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=1`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=7`;
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
   try{const r=await fetch(u,{signal:ctl.signal,cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
-    const hrs=(j.hourly.time||[]).map((t,k)=>({h:+t.slice(11,13),v:j.hourly.temperature_2m[k],p:j.hourly.precipitation_probability[k]})).filter(x=>x.h>=9&&x.h<=20&&x.v!=null);
-    if(!hrs.length)throw 0;
-    const avg=hrs.reduce((a,x)=>a+x.v,0)/hrs.length,rain=Math.max(0,...hrs.map(x=>x.p||0));
-    return {date:today(),at:Date.now(),t:Math.round(avg),min:Math.round(j.daily.temperature_2m_min[0]),max:Math.round(j.daily.temperature_2m_max[0]),rain,code:j.daily.weather_code[0]}}
+    const all=(j.hourly.time||[]).map((t,k)=>({d:t.slice(0,10),h:+t.slice(11,13),v:j.hourly.temperature_2m[k],p:j.hourly.precipitation_probability[k]})).filter(x=>x.h>=9&&x.h<=20&&x.v!=null);
+    const days=(j.daily.time||[]).map((dt,k)=>{const hrs=all.filter(x=>x.d===dt);if(!hrs.length)return null;
+      const avg=hrs.reduce((a,x)=>a+x.v,0)/hrs.length,rain=Math.max(0,...hrs.map(x=>x.p||0));
+      return {date:dt,t:Math.round(avg),min:Math.round(j.daily.temperature_2m_min[k]),max:Math.round(j.daily.temperature_2m_max[k]),rain,code:j.daily.weather_code[k]}}).filter(Boolean);
+    const d0=days.find(x=>x.date===today())||days[0];if(!d0)throw 0;
+    return {...d0,date:today(),at:Date.now(),days}}
   finally{clearTimeout(to)}}
 function getPos(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error("nogeo"));navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude}),e=>rej(e),{timeout:12000,maximumAge:6*3600e3,enableHighAccuracy:false})})}
 function applyWx(){const w=wxToday();if(!w||S.prefs.manual===today())return false;const t=Math.max(-5,Math.min(38,w.t));if(S.prefs.temp===t)return false;S.prefs.temp=t;return true}
@@ -919,13 +1156,14 @@ let tt;function toast(m){document.querySelectorAll(".toast").forEach(t=>t.remove
 
 document.querySelectorAll("nav.bar button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
-let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden)maybeWx();if(!document.hidden&&today()!==lastDay){lastDay=today();if(!document.querySelector("#sheet .pane")){cur=null;shown.clear();render()}}});
+let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden)maybeWx();if(!document.hidden&&today()!==lastDay){lastDay=today();cleanDays();if(!document.querySelector("#sheet .pane")){cur=null;shown.clear();render()}}});
 
 (async()=>{
   await DB.open();
   const saved=await DB.get("state");
   if(saved&&Array.isArray(saved.items)){S=saved;S.prefs=S.prefs||{temp:12,occ:"casual"};S.looks=S.looks||[]}
   else DB.put("state",S);
+  if(!S.plans||typeof S.plans!=="object"||Array.isArray(S.plans))S.plans={};cleanDays();
   S.looks.forEach(l=>{delete l.aiState;delete l.aiErr;if(l.ai){l.ai.bene=list3(l.ai.bene);l.ai.sistemare=list3(l.ai.sistemare);l.ai.voto=vote10(l.ai.voto)}if(l.stylist)l.stylist.voto=vote10(l.stylist.voto);if(!Array.isArray(l.items))l.items=[]});
   await loadPhotos([...S.items.map(i=>i.photo),...S.looks.map(l=>l.photo),...S.looks.map(l=>l.photoBack)]);
   cur=null;if((S.seedVer||0)>=SEED)render();
