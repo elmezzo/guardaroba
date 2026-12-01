@@ -252,7 +252,7 @@ select option{background:var(--bg);color:var(--fg)}
 
 <script>
 // ===== riferimenti =====
-const CATS={top:"Sopra",bottom:"Sotto",dress:"Intero",shoes:"Scarpe",outer:"Capospalla"};
+const CATS={top:"Sopra",bottom:"Sotto",dress:"Intero",shoes:"Scarpe",outer:"Capospalla",acc:"Accessori"};
 const SEASONS=["primavera","estate","autunno","inverno"];
 const OCCS={casual:"Casual",lavoro:"Lavoro",elegante:"Elegante",sport:"Sport"};
 const COLORS={nero:"#1d1d1f",bianco:"#f4f4f1",grigio:"#8a8d91",navy:"#1f2a44",denim:"#4a6a8f",beige:"#d8c3a0",cammello:"#b88a55",marrone:"#6b4a32",oliva:"#6b6b3a",
@@ -266,7 +266,8 @@ const SHAPES={
   bottom:'<path d="M17 5 L47 5 L51 59 L37 59 L32 23 L27 59 L13 59 Z"/>',
   dress:'<path d="M24 5 L40 5 L38 21 L51 59 L13 59 L26 21 Z"/>',
   shoes:'<path d="M6 36 L6 47 L59 47 Q59 38 50 36 L37 32 L31 21 L20 21 L18 30 Q11 33 6 36 Z"/>',
-  outer:'<path d="M22 5 L9 11 L5 59 L18 59 L19 31 L20 59 L44 59 L45 31 L46 59 L59 59 L55 11 L42 5 L32 22 Z"/>'};
+  outer:'<path d="M22 5 L9 11 L5 59 L18 59 L19 31 L20 59 L44 59 L45 31 L46 59 L59 59 L55 11 L42 5 L32 22 Z"/>',
+  acc:'<path d="M14 50 L14 30 Q14 8 32 8 Q50 8 50 30 L50 50 Z M11 42 L53 42 L53 54 L11 54 Z"/>'};
 function sil(cat,color){const h=COLORS[color]||"#999";
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><pattern id="pt" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e8dcc8"/><rect width="3" height="6" fill="#1f2a44"/></pattern></defs><g fill="${h==="pattern"?"url(#pt)":h}" stroke="var(--muted)" stroke-width=".8" stroke-linejoin="round">${SHAPES[cat]||SHAPES.top}</g></svg>`}
 
@@ -764,7 +765,7 @@ function buyVerdict(x){
   const same=x.color==="fantasia"?[]:peers.filter(i=>i.color===x.color&&typeOf(i)===ty);
   const near=ty?peers.filter(i=>!same.includes(i)&&typeOf(i)===ty&&(x.color==="fantasia"?i.color==="fantasia":famOf(i.color)&&famOf(i.color)===famOf(x.color))):[];
   const catN=peers.length,gap=catN<({outer:4,shoes:5,bottom:6,dress:1}[x.cat]??8);
-  const catL={top:"capi sopra",bottom:"capi sotto",shoes:"paia di scarpe",outer:"capispalla",dress:"capi interi"}[x.cat];
+  const catL={top:"capi sopra",bottom:"capi sotto",shoes:"paia di scarpe",outer:"capispalla",dress:"capi interi",acc:"accessori"}[x.cat];
   const pct=v=>Math.round(v*100);let k,why;
   if(!r.n){k="no";why="Con i capi che hai non riesco a formare un outfit nelle stagioni e occasioni che hai indicato."}
   else if(same.length&&!gap){k=same.length>=2||(avg!=null&&r.ratio<=avg)?"no":"forse";why=`Hai già ${same.length===1?"un capo quasi uguale":same.length+" capi quasi uguali"}: ${same.slice(0,2).map(i=>i.name).join(", ")}.${k==="forse"?" Si abbina un po' meglio, ma aggiunge poco.":""}`}
@@ -1132,7 +1133,7 @@ async function updateWx(askPos){
   }catch(e){if(askPos)toast(e&&e.code===1?"Senza il permesso alla posizione non posso leggere il meteo: imposta i gradi a mano":"Non riesco a leggere il meteo adesso: imposta i gradi a mano")}
   finally{wxBusy=false}}
 function maybeWx(){if(!S.prefs.loc)return;const w=S.prefs.wx;if(!w||w.date!==today()||Date.now()-w.at>2*3600e3)updateWx(false)}
-const SEED=52;
+const SEED=53;
 async function seedWardrobe(){
   if((S.seedVer||0)>=SEED)return;
   let data;try{const r=await fetch("guardaroba.json?v="+SEED,{cache:"no-store"});if(!r.ok)return;data=await r.json()}catch(e){return}
