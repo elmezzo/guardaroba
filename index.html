@@ -651,12 +651,16 @@ function generate(){
     const ly=layerOf(list),sc=e.s-(ly?fresh(ly):0)+Math.random()*12-(shown.has(key)?60:0)-list.filter(i=>worn.has(i.id)).length*10-list.filter(i=>busy.has(i.id)).length*8;
     all.push({list,sc,notes:e.notes,key})}
   all.sort((a,b)=>b.sc-a.sc);
-  const ranked=all.slice(0,15).map(x=>{const list=dressUp(x.list,t,occ,taste),rv=ruleVerdict(list,t,occ,taste);return {...x,list,rv,f:x.sc+rv.raw*6}}).sort((a,b)=>b.f-a.f);
+  const mv=+S.prefs.minV||0,rk=x=>{const list=dressUp(x.list,t,occ,taste),rv=ruleVerdict(list,t,occ,taste);return {...x,list,rv,f:x.sc+rv.raw*6}};
+  let ranked=all.slice(0,15).map(rk).sort((a,b)=>b.f-a.f),minMiss=null;
+  if(mv&&!ranked.some(x=>x.rv.voto>=mv)){const more=all.slice(15,400).map(rk);ranked=ranked.concat(more)}
+  if(mv){const okR=ranked.filter(x=>x.rv.voto>=mv);if(okR.length)ranked=okR.sort((a,b)=>b.f-a.f);else{ranked.sort((a,b)=>b.rv.voto-a.rv.voto||b.f-a.f);if(ranked[0])minMiss={want:mv,got:ranked[0].rv.voto}}}
   const best=ranked[0],pool=ranked.slice(0,5);
   if(!best){const miss=[];if(!T.length&&!D.length)miss.push("un capo sopra");if(!B.length&&!D.length)miss.push("un capo sotto");if(!Sh.length)miss.push("un paio di scarpe");cur={empty:1,miss:miss.length?miss:["capi che stiano bene insieme"],pin:P||null};return}
   pool.forEach(x=>shown.add(x.key));
   const fbCats=[...fbUsed].map(c=>CATS[c].toLowerCase());if(fbCats.length){const buy=fbUsed.has("top")&&(occ==="lavoro"||occ==="elegante")?(t<24?" Una camicia bianca o azzurra e un blazer blu alzerebbero molto il voto.":" Una camicia di lino bianca o azzurra alzerebbe molto il voto."):fbUsed.has("shoes")&&occ!=="sport"?" Un paio di derby o mocassini marroni lo completerebbero.":"";best.notes=[{w:1,t:`Per "${OCCS[occ]}" non hai ancora capi adatti (${fbCats.join(", ")}): ho usato i più vicini che hai.${buy}`},...best.notes];if(best.rv&&buy)best.rv.note=[buy.trim(),...best.rv.note].slice(0,3)}
-  cur={list:best.list,notes:best.notes,rv:best&&best.rv,needO,noO:needO&&!O.length,cands:pool.map(x=>({list:x.list,notes:x.notes})),aiState:AI?"queued":null};
+  if(minMiss)best.notes=[{w:1,t:`Con il meteo, l'occasione e i capi che hai oggi nessun abbinamento arriva a ${minMiss.want}: questo è il migliore possibile, da ${minMiss.got}.`},...best.notes];
+  cur={minMiss,list:best.list,notes:best.notes,rv:best&&best.rv,needO,noO:needO&&!O.length,cands:pool.map(x=>({list:x.list,notes:x.notes})),aiState:AI?"queued":null};
 }
 function wxLine(){const d=selDay(),td=d===today(),w=wxFor(d);
   if(!S.prefs.loc)return `<p class="note wx"><button class="link" id="wxgo">Prendi i gradi dal meteo di dove sei</button></p>`;
@@ -884,6 +888,7 @@ function vOggi(){
     <div class="f"><span class="lbl">Giorno</span><div class="opts days">${days.map(x=>`<label class="opt${planFor(x)?" pl":""}"><input type="radio" name="day" value="${x}" ${x===d?"checked":""}${planFor(x)?` aria-label="${dayShort(x)}, in programma"`:""}>${dayShort(x)}</label>`).join("")}</div></div>
     <div class="f"><span class="lbl">Temperatura</span><div class="temp"><input type="range" id="temp" min="-5" max="38" value="${t}" aria-label="Temperatura prevista in gradi"><output id="tout">${t}°</output></div>${wxLine()}</div>
     <div class="f"><span class="lbl">Occasione</span><div class="opts">${Object.entries(OCCS).map(([k,v])=>`<label class="opt"><input type="radio" name="occ" value="${k}" ${occ===k?"checked":""}>${v}</label>`).join("")}</div></div>
+    <div class="f"><span class="lbl">Voto minimo</span><div class="opts">${[[0,"Qualsiasi"],[7,"7+"],[8,"8+"],[9,"9+"],[10,"10"]].map(([k,v])=>`<label class="opt"><input type="radio" name="minv" value="${k}" ${(+S.prefs.minV||0)===k?"checked":""}>${v}</label>`).join("")}</div></div>
   </section>
   <section><div class="sec-h"><h2>${tl||pl?"Un'alternativa":"La proposta"}</h2><button class="link" id="compose">Componi tu</button></div>${pin&&getItem(pin)?`<p class="note">Costruito attorno a <span style="color:var(--fg)">${esc(getItem(pin).name)}</span> · <button class="link" id="unpin2" style="min-height:0;padding:0">Togli</button></p>`:""}${body}</section>`;
 }
@@ -950,7 +955,7 @@ function bind(){
     const wg=$("#wxgo");if(wg)wg.onclick=()=>{wg.disabled=true;wg.textContent="Leggo il meteo…";updateWx(true)};
     const wr=$("#wxr");if(wr)wr.onclick=()=>{wr.disabled=true;wr.textContent="Aggiorno…";updateWx(true)};
     const wb=$("#wxback");if(wb)wb.onclick=()=>{clearManual();save();shown.clear();cur=null;render()};
-    $$("input[name=occ]").forEach(x=>x.onchange=()=>{setDayOcc(x.value);save();shown.clear();cur=null;render()});
+    $$("input[name=occ]").forEach(x=>x.onchange=()=>{setDayOcc(x.value);save();shown.clear();cur=null;render()});$$("input[name=minv]").forEach(x=>x.onchange=()=>{S.prefs.minV=+x.value;save();shown.clear();cur=null;render()});
     $$("input[name=day]").forEach(x=>x.onchange=()=>{aiCtl&&aiCtl.abort();day=x.value===today()?null:x.value;shown.clear();cur=null;render()});
     $("#plan")&&($("#plan").onclick=planDay);
     $("#unplan")&&($("#unplan").onclick=()=>unplan());
