@@ -320,7 +320,7 @@ const isK=(i,re)=>re.test(i.name+" "+(i.descr||""));
 const BASE=6,BONUS=1.5;
 function ruleVerdict(list,t,occ,taste,o={}){
   const pos=[],neg=[],tips=[];let sc=5.5,capV=10,capWhy=null;const art=c=>{const n=cname(c);return(/^[aeiou]/i.test(n)?"l'":"il ")+n};
-  const by=c=>list.find(i=>i.cat===c),top=by("top")||by("dress"),bot=by("bottom"),sh=by("shoes"),out=by("outer");
+  const by=c=>list.find(i=>i.cat===c),ly0=layerOf(list),top=(ly0&&!ly0.layer?ly0:by("top"))||by("dress"),bot=by("bottom"),sh=by("shoes"),out=by("outer");
   const cols=list.map(i=>i.color),uniq=[...new Set(cols)],acc=uniq.filter(c=>!NEUTRAL.has(c));
   // colori
   const fams=new Set(list.filter(i=>i.cat!=="shoes").map(i=>famOf(i.color)));
@@ -355,7 +355,8 @@ function ruleVerdict(list,t,occ,taste,o={}){
   else if(big.length&&slim.length){sc+=.3;pos.push({d:+.3,w:1,t:"un volume ampio bilanciato da un capo asciutto"})}
   // strati
   const lay=layerOf(list);
-  if(lay&&top&&top!==lay){sc+=.3;pos.push({d:+.3,w:2,t:`${lay.name} aperta sopra la maglietta, un gioco di strati`});
+  if(lay&&!lay.layer){const u=list.find(i=>i.cat==="top"&&i!==lay);if(u){sc+=.3;pos.push({d:+.3,w:2,t:`${isShirtU(u)?"il colletto della camicia":"la maglietta"} che esce da ${lay.name}, un gioco di strati`});if(Math.abs(lum(u.color)-lum(lay.color))<.08&&u.color!==lay.color)tips.push("Lo strato sotto ha quasi lo stesso tono del maglione: un po' più di stacco si leggerebbe meglio.")}}
+  if(lay&&lay.layer&&top&&top!==lay){sc+=.3;pos.push({d:+.3,w:2,t:`${lay.name} aperta sopra la maglietta, un gioco di strati`});
     const dl=Math.abs(lum(lay.color)-lum(top.color));if(dl<.08&&lay.color!==top.color)tips.push("Camicia e maglietta quasi dello stesso tono: un po' più di stacco le farebbe leggere come due strati.");
     if(t>=27){sc-=.6;neg.push({d:-.6,w:2,t:`due strati sopra a ${t} °C`})}}
   // meteo e tessuti
@@ -406,7 +407,8 @@ function ruleVerdict(list,t,occ,taste,o={}){
   if(bot&&isK(bot,/chino|flanella|pantalone/i)&&!tips.length)tips.push("Pantalone con una leggera piega sul collo del piede, non di più.");
   // tocco finale
   let ritocco;
-  if(t<8)ritocco=out?`Una sciarpa in lana ${out.color==="cammello"?"color tabacco o grigio":"in un tono vicino al colore del capospalla"}.`:"Una sciarpa in lana scura.";
+  if(list.some(i=>i.cat==="acc"))ritocco=occ==="elegante"||occ==="lavoro"?"Cintura in pelle dello stesso colore delle scarpe.":"Un orologio semplice: il resto lo fanno già gli accessori.";
+  else if(t<8)ritocco=out?`Una sciarpa in lana ${out.color==="cammello"?"color tabacco o grigio":"in un tono vicino al colore del capospalla"}.`:"Una sciarpa in lana scura.";
   else if(!acc.length&&occ!=="sport")ritocco="Un tocco di colore in un accessorio: calzini o fazzoletto in bordeaux o verde bosco.";
   else if(occ==="elegante")ritocco="Orologio con cinturino in pelle e nient'altro: l'eleganza è togliere.";
   else if(occ==="lavoro")ritocco="Cintura in pelle dello stesso colore delle scarpe.";
@@ -586,7 +588,29 @@ const isShortSleeve=i=>i.cat==="top"&&/polo|t-?shirt|canotta|maniche corte/i.tes
 const isTee=i=>i.cat==="top"&&!i.layer&&/t-?shirt|maglietta|canotta|\btee\b/i.test(i.name);
 const isSummer=()=>{const m=new Date().getMonth();return m>=5&&m<=8};
 const aloneOk=i=>!(i.under||/canotta/i.test(i.name))||isSummer();
-const layerOf=list=>{const tops=list.filter(i=>i.cat==="top");return tops.length>1?tops.find(i=>i.layer)||tops[1]:null};
+const isKnit=i=>i.cat==="top"&&!i.layer&&/^(maglion|maglia\b|cardigan|pullover|felpa|gilet)/i.test(norm(i.name));
+const isShirtU=i=>i.cat==="top"&&!i.layer&&/^camicia/i.test(norm(i.name))&&!/maniche corte|manica corta|polo/i.test(i.name);
+const layerOf=list=>{const tops=list.filter(i=>i.cat==="top");return tops.length>1?tops.find(i=>i.layer)||tops.find(isKnit)||tops[1]:null};
+const pieceLbl=(i,list)=>{const ly=layerOf(list);if(i.cat==="top"&&ly){if(i===ly)return i.layer?"Sopra, aperta":"Sopra";return "Strato sotto"}if(i.cat==="acc")return /sciarpa/i.test(i.name)?"Sciarpa":/scaldacollo/i.test(i.name)?"Scaldacollo":/berrett|cappell/i.test(i.name)?"Berretto":/guant/i.test(i.name)?"Guanti":"Accessorio";return CATS[i.cat]};
+// strato sotto maglioni e felpe + accessori col freddo
+function dressUp(list,t,occ,taste){
+  let L=list.slice();const ok=i=>i.occ.includes(occ)||(OCC_FB[occ]||[]).includes(occ)||true;
+  const tops=L.filter(i=>i.cat==="top"),k=tops.length===1&&isKnit(tops[0])?tops[0]:null;
+  if(k&&t<22){
+    const hood=/cappuccio|hoodie/i.test(k.name),formal=occ==="lavoro"||occ==="elegante";
+    const U=S.items.filter(i=>i.cat==="top"&&!i.layer&&i!==k&&!i.example&&(isTee(i)&&!/canotta/i.test(i.name)||(!hood&&isShirtU(i)&&!(t<16&&/\blino\b/i.test(i.name+" "+(i.descr||"")))))&&!L.includes(i));
+    const sc=u=>{const l=[u,...L],e=evaluate(l,taste);if(!e)return null;let v=e.s*.2+Math.random()*6;
+      if(NEUTRAL.has(u.color)||u.color==="bianco")v+=8;if(Math.abs(lum(u.color)-lum(k.color))>.15)v+=6;
+      if(isShirtU(u))v+=formal?14:(/scialle|scollo a v|cardigan|gilet/i.test(k.name)?6:2);else v+=formal?-10:4;
+      if(u.occ.includes(occ))v+=4;return {u,v}};
+    const best=U.map(sc).filter(Boolean).sort((a,b)=>b.v-a.v)[0];if(best)L=[best.u,...L]}
+  const A=S.items.filter(i=>i.cat==="acc"&&!i.example&&!L.includes(i));
+  const add=(re,cond)=>{if(!cond)return;const c=A.filter(i=>re.test(i.name)).map(i=>{const l=[...L,i],e=evaluate(l,taste);return e&&{i,v:e.s*.2+Math.random()*8+(i.occ.includes(occ)?5:0)+(NEUTRAL.has(i.color)?3:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v)[0];if(c)L.push(c.i)};
+  const top=layerOf(L)||tops[0],out=L.find(i=>i.cat==="outer"),dolce=top&&/dolcevita/i.test(top.name),sporty=occ==="sport"||(out&&/piumino|pile|parka|giubbotto/i.test(out.name)&&occ==="casual");
+  if(t<10&&!dolce){if(sporty&&t<7)add(/scaldacollo/i,true);if(!L.some(i=>i.cat==="acc"))add(/sciarpa/i,occ!=="sport")}
+  add(/berrett|cappell|beanie/i,t<6&&occ!=="elegante");
+  add(/guant/i,t<4);
+  return L}
 const isHeavy=i=>/manica lunga|maniche lunghe|rugby|felpa|flanella|cashmere|lana|dolcevita|maglion|velluto/i.test(i.name+" "+(i.descr||""));
 const warmOk=(i,t)=>isShorts(i)?t>=20:isShortSleeve(i)?t>=17:true;
 const coolOk=(i,t)=>!(t>=26&&(isHeavy(i)||(i.cat==="shoes"&&/chelsea|stival|boot/i.test(i.name))));
@@ -627,7 +651,7 @@ function generate(){
     const ly=layerOf(list),sc=e.s-(ly?fresh(ly):0)+Math.random()*12-(shown.has(key)?60:0)-list.filter(i=>worn.has(i.id)).length*10-list.filter(i=>busy.has(i.id)).length*8;
     all.push({list,sc,notes:e.notes,key})}
   all.sort((a,b)=>b.sc-a.sc);
-  const ranked=all.slice(0,15).map(x=>{const rv=ruleVerdict(x.list,t,occ,taste);return {...x,rv,f:x.sc+rv.raw*6}}).sort((a,b)=>b.f-a.f);
+  const ranked=all.slice(0,15).map(x=>{const list=dressUp(x.list,t,occ,taste),rv=ruleVerdict(list,t,occ,taste);return {...x,list,rv,f:x.sc+rv.raw*6}}).sort((a,b)=>b.f-a.f);
   const best=ranked[0],pool=ranked.slice(0,5);
   if(!best){const miss=[];if(!T.length&&!D.length)miss.push("un capo sopra");if(!B.length&&!D.length)miss.push("un capo sotto");if(!Sh.length)miss.push("un paio di scarpe");cur={empty:1,miss:miss.length?miss:["capi che stiano bene insieme"],pin:P||null};return}
   pool.forEach(x=>shown.add(x.key));
@@ -643,7 +667,7 @@ function swap(k){
   const t=dayT(),occ=dayOcc(),taste=pairTaste(),c=cur.list[k];
   const tl0=isToday()?S.looks.find(l=>l.date===today()):null,wk=tl0?tl0.items.slice().sort().join(","):null;
   const lay0=layerOf(cur.list),role=c.cat!=="top"||!lay0?"":c===lay0?"layer":"base";
-  const opts=cands(c.cat,t,occ).filter(i=>i.id!==c.id&&!cur.list.includes(i)&&(role==="layer"?i.layer:role==="base"?isTee(i):!i.layer&&aloneOk(i))).map(i=>{const l=cur.list.slice();l[k]=i;if(wk&&l.map(x=>x.id).sort().join(",")===wk)return null;const e=evaluate(l,taste);return e&&{l,e,f:e.s+ruleVerdict(l,t,occ,taste).raw*6}}).filter(Boolean).sort((a,b)=>b.f-a.f);
+  const opts=(c.cat==="acc"?S.items.filter(i=>i.cat==="acc"&&!i.example&&(i.name.match(/^\S+/)||[""])[0].toLowerCase()===(c.name.match(/^\S+/)||[""])[0].toLowerCase()):role==="base"&&!lay0.layer?S.items.filter(i=>i.cat==="top"&&!i.layer&&(isTee(i)||isShirtU(i))):cands(c.cat,t,occ)).filter(i=>i.id!==c.id&&!cur.list.includes(i)&&(c.cat==="acc"?true:role==="layer"?(c.layer?i.layer:isKnit(i)):role==="base"?(lay0.layer?isTee(i):!isKnit(i)):!i.layer&&aloneOk(i))).map(i=>{const l=cur.list.slice();l[k]=i;if(wk&&l.map(x=>x.id).sort().join(",")===wk)return null;const e=evaluate(l,taste);return e&&{l,e,f:e.s+ruleVerdict(l,t,occ,taste).raw*6}}).filter(Boolean).sort((a,b)=>b.f-a.f);
   if(!opts.length)return toast(`Nessun'altra scelta per "${CATS[c.cat]}" che stia bene con il resto`);
   const p=opts[Math.floor(Math.random()*Math.min(3,opts.length))];cur.list=p.l;cur.notes=p.e.notes;cur.rv=ruleVerdict(p.l,t,occ,taste);cur.cands=[{list:p.l,notes:p.e.notes}];if(cur.ai||cur.aiState){aiCtl&&aiCtl.abort();cur.ai=null;cur.aiState=AI?"stale":null}render();
 }
@@ -848,7 +872,7 @@ function vOggi(){
   let body;
   if(cur.empty&&cur.pin)body=`<div class="empty"><h3>Nessun abbinamento</h3><p class="note">Con ${esc(cur.pin.name)} non trovo capi che stiano bene insieme per ${t} °C e un'occasione "${OCCS[occ].toLowerCase()}". Prova a cambiare occasione o temperatura.</p><button class="btn line small" id="unpin">Togli il capo fisso</button></div>`;
   else if(cur.empty)body=`<div class="empty"><h3>Manca qualcosa</h3><p class="note">Per ${t} °C e un'occasione "${OCCS[occ].toLowerCase()}" non trovo ${cur.miss.join(", ")}. Aggiungilo all'armadio oppure cambia temperatura o occasione.</p><button class="btn line small" data-go="armadio">Vai all'armadio</button></div>`;
-  else body=`<div class="pieces${cur.aiState==="loading"||cur.aiState==="queued"?" pending":""}">${cur.list.map((i,k)=>`<div class="piece">${frame(i)}<div class="cap"><div><div class="lbl">${i.cat==="top"&&i===layerOf(cur.list)?"Sopra, aperta":CATS[i.cat]}</div><div class="nm">${esc(i.name)}</div><div class="mt"><span class="dot" style="background:${swatchCss(i.color)}"></span>${lastTxt(i.id)}</div></div>${i.id===pin?'<span class="swap" style="color:var(--accent)">Fisso</span>':`<button class="swap" data-swap="${k}" aria-label="Cambia ${esc(i.name)}">Cambia</button>`}</div></div>`).join("")}</div>
+  else body=`<div class="pieces${cur.aiState==="loading"||cur.aiState==="queued"?" pending":""}">${cur.list.map((i,k)=>`<div class="piece">${frame(i)}<div class="cap"><div><div class="lbl">${pieceLbl(i,cur.list)}</div><div class="nm">${esc(i.name)}</div><div class="mt"><span class="dot" style="background:${swatchCss(i.color)}"></span>${lastTxt(i.id)}</div></div>${i.id===pin?'<span class="swap" style="color:var(--accent)">Fisso</span>':`<button class="swap" data-swap="${k}" aria-label="Cambia ${esc(i.name)}">Cambia</button>`}</div></div>`).join("")}</div>
     ${stylistHTML(cur)}
     ${cur.ai||cur.rv?`<details class="rules"><summary class="link">Le regole applicate</summary><ul class="why">${reasons().map(r=>`<li class="${r.w?"w":""}">${esc(r.t)}</li>`).join("")}</ul></details>`:`<ul class="why">${reasons().map(r=>`<li class="${r.w?"w":""}">${esc(r.t)}</li>`).join("")}</ul>`}
     <div class="row">${td?`<button class="btn solid" id="wear">${tl?"Sostituisci il look di oggi":"Lo indosso oggi"}</button>`:`<button class="btn solid" id="plan">${pl?"Metti questo in programma":"Programma per "+dayName(d)}</button>`}<button class="btn line" id="regen">Un'altra proposta</button></div>`;
