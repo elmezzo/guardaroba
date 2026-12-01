@@ -1,8 +1,3 @@
-<!doctype html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Guardaroba</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0f0e0d">
@@ -67,6 +62,7 @@ section{display:flex;flex-direction:column;gap:14px}
 .opt input{position:absolute;opacity:0;pointer-events:none}
 .opt:has(input:checked){color:var(--fg);border-bottom-color:var(--fg)}
 .opt:has(input:focus-visible){outline:1px solid var(--accent);outline-offset:3px}
+.subs{flex-wrap:nowrap;overflow-x:auto;gap:6px 16px;margin-top:-4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.subs::-webkit-scrollbar{display:none}.subs .opt{white-space:nowrap;flex:none;font-size:.85rem;padding:8px 0}.subs .opt small{margin-left:4px;opacity:.6;font-size:.75rem}
 .temp{display:flex;align-items:center;gap:16px}
 .temp input{flex:1;min-width:0;accent-color:var(--fg)}
 .wx{margin-top:4px;font-size:.8rem;display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}.wx .link{font-size:inherit;color:var(--fg);text-decoration:underline;text-underline-offset:3px}
@@ -679,10 +675,10 @@ function buildAround(id){pin=id;aiCtl&&aiCtl.abort();closeSheet();cur=null;shown
 
 // ===== ricerca nell'armadio =====
 const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
-const match=(i,q)=>{const h=norm([i.name,i.brand,i.descr,cname(i.color),i.color,CATS[i.cat]].join(" "));return q.split(/\s+/).every(w=>h.includes(w))};
+const match=(i,q)=>{const h=norm([i.name,i.brand,i.descr,cname(i.color),i.color,CATS[i.cat],typeof subL==="function"?subL(i):""].join(" "));return q.split(/\s+/).every(w=>h.includes(w))};
 let aq="",aqRaw="",af={col:"",sea:"",occ:"",sort:"ins"};
 function armList(){
-  let L=S.items.filter(i=>(catF==="tutti"||i.cat===catF)&&(!aq||match(i,aq))&&(!af.col||i.color===af.col)&&(!af.sea||i.seasons.includes(af.sea))&&(!af.occ||i.occ.includes(af.occ)));
+  let L=S.items.filter(i=>(catF==="tutti"||i.cat===catF)&&(!subF||subOf(i)===subF)&&(!aq||match(i,aq))&&(!af.col||i.color===af.col)&&(!af.sea||i.seasons.includes(af.sea))&&(!af.occ||i.occ.includes(af.occ)));
   const n=i=>looksWith(i.id).length;
   if(af.sort==="nuovi")L=L.slice().reverse();
   else if(af.sort==="meno")L=L.slice().sort((a,b)=>n(a)-n(b)||(lastWorn(a.id)||"").localeCompare(lastWorn(b.id)||""));
@@ -690,7 +686,15 @@ function armList(){
   else if(af.sort==="prezzo")L=L.slice().sort((a,b)=>(+b.price||0)-(+a.price||0));
   else if(af.sort==="nome")L=L.slice().sort((a,b)=>a.name.localeCompare(b.name,"it"));
   return L}
-const filtOn=()=>!!(aq||af.col||af.sea||af.occ||catF!=="tutti");
+const SUBS={top:[["felpe","Felpe",/^felpa\b/],["camicie","Camicie",/^camicia|^overshirt/],["polo","Polo",/^polo\b|^rugby/],["tshirt","T-shirt e canotte",/^t-?shirt|^canotta|^tee\b/],["maglioni","Maglioni e cardigan",/./]],
+bottom:[["shorts","Shorts e bermuda",/short|bermuda/],["jeans","Jeans",/jeans|nudie|flare/],["tuta","Tuta",/felpa|tuta|jogger/],["pantaloni","Pantaloni",/./]],
+outer:[["piumini","Piumini",/piumino|^giubbotto.*trapuntat/],["cappotti","Cappotti",/cappotto|parka|doppiopetto|peacoat/],["giacche","Giacche e giubbotti",/./]],
+shoes:[["eleganti","Scarpe e stivaletti",/derby|chelsea|mocassin|stringat|stival|oxford|loafer/],["sneaker","Sneaker",/./]],
+acc:[["sciarpe","Sciarpe e scaldacollo",/sciarpa|scaldacollo|foulard/],["cappelli","Cappelli",/berretto|cappello|beanie|hat\b/],["guanti","Guanti",/guant/],["altro","Altro",/./]]};
+const subOf=i=>{const L=SUBS[i.cat];if(!L)return"";if(i.sub&&L.some(x=>x[0]===i.sub))return i.sub;const n=norm(i.name);const f=L.find(x=>x[2].test(n));return f?f[0]:""};
+const subL=i=>{const L=SUBS[i.cat],k=subOf(i);const f=L&&L.find(x=>x[0]===k);return f?f[1]:""};
+let subF="";
+const filtOn=()=>!!(aq||af.col||af.sea||af.occ||catF!=="tutti"||subF);
 const cntTxt=L=>filtOn()?`${L.length} di ${S.items.length} capi`:`${S.items.length} capi`;
 function gridHTML(list){
   if(list.length)return `<div class="grid">${list.map(i=>`<button class="card" data-edit="${i.id}">${frame(i)}<span class="nm">${esc(i.name)}</span><span class="mt">${looksWith(i.id).length} look</span></button>`).join("")}</div>`;
@@ -859,6 +863,7 @@ function vArmadio(){
   const sel=(id,k,opts)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${af[k]===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
   return `<header class="head"><div class="row"><div><span class="lbl" id="cnt">${cntTxt(list)}</span><h1>Armadio</h1></div><div class="row"><button class="btn line small" id="bk">Backup</button><label class="btn line small" for="imp">Importa</label><input id="imp" type="file" accept=".json,application/json" hidden><button class="btn solid small" id="add">Aggiungi</button></div></div></header>
   <div class="opts">${[["tutti","Tutto"],...Object.entries(CATS).filter(([k])=>k!=="dress"||S.items.some(i=>i.cat==="dress"))].map(([k,v])=>`<label class="opt"><input type="radio" name="cf" value="${k}" ${catF===k?"checked":""}>${v}</label>`).join("")}</div>
+  ${(()=>{const L=SUBS[catF];if(!L)return"";const its=S.items.filter(i=>i.cat===catF),ss=L.map(x=>[x[0],x[1],its.filter(i=>subOf(i)===x[0]).length]).filter(x=>x[2]);if(ss.length<2)return"";return `<div class="opts subs" role="radiogroup" aria-label="Sottocategoria">${[["","Tutti",its.length],...ss].map(([k,v,n])=>`<label class="opt"><input type="radio" name="sf" value="${k}" ${subF===k?"checked":""}>${v}<small>${n}</small></label>`).join("")}</div>`})()}
   <div class="srch"><input type="search" id="aq" placeholder="Cerca per nome, marca o colore" value="${esc(aqRaw)}" autocomplete="off" enterkeyhint="search" aria-label="Cerca nell'armadio">
   <details class="flts"${nf?" open":""}><summary class="link">Filtri e ordine${nf?` · ${nf} attivi`:""}</summary><div class="flt">
     <label><span class="lbl">Colore</span>${sel("fcol","col",[["","Tutti"],...Object.keys(COLORS).filter(c=>S.items.some(i=>i.color===c)).map(c=>[c,cname(c)])])}</label>
@@ -932,7 +937,7 @@ function bind(){
     $("#add").onclick=()=>editItem(null);
     $("#imp").onchange=e=>importItems(e.target.files[0]);
     $("#bk").onclick=exportBackup;
-    $$("input[name=cf]").forEach(x=>x.onchange=()=>{catF=x.value;render()});
+    $$("input[name=cf]").forEach(x=>x.onchange=()=>{catF=x.value;subF="";render()});$$("input[name=sf]").forEach(x=>x.onchange=()=>{subF=x.value;render()});
     const upd=()=>{const L=armList();$("#gw").innerHTML=gridHTML(L);$("#cnt").textContent=cntTxt(L);bindGrid()};
     $("#aq").oninput=e=>{aqRaw=e.target.value;aq=norm(aqRaw.trim());upd()};
     [["#fcol","col"],["#fsea","sea"],["#focc","occ"],["#fsort","sort"]].forEach(([q,k])=>$(q).onchange=e=>{af[k]=e.target.value;upd()});
@@ -1133,7 +1138,7 @@ async function updateWx(askPos){
   }catch(e){if(askPos)toast(e&&e.code===1?"Senza il permesso alla posizione non posso leggere il meteo: imposta i gradi a mano":"Non riesco a leggere il meteo adesso: imposta i gradi a mano")}
   finally{wxBusy=false}}
 function maybeWx(){if(!S.prefs.loc)return;const w=S.prefs.wx;if(!w||w.date!==today()||Date.now()-w.at>2*3600e3)updateWx(false)}
-const SEED=57;
+const SEED=58;
 async function seedWardrobe(){
   if((S.seedVer||0)>=SEED)return;
   let data;try{const r=await fetch("guardaroba.json?v="+SEED,{cache:"no-store"});if(!r.ok)return;data=await r.json()}catch(e){return}
