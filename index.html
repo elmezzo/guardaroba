@@ -151,7 +151,7 @@ section{display:flex;flex-direction:column;gap:14px}
 .sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0f0e0d;z-index:35}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
   padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px))}
-nav.bar .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--navh)}
+nav.bar .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:var(--navh)}
 nav.bar button{border:0;background:none;color:var(--muted);font:400 .64rem/1 var(--body);letter-spacing:.16em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;position:relative}
 nav.bar svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 nav.bar button[aria-current="page"]{color:var(--fg)}
@@ -166,7 +166,15 @@ nav.bar button[aria-current="page"]::after{content:"";position:absolute;top:0;le
 .fld{display:flex;flex-direction:column;gap:8px}
 .fld>.lbl{color:var(--fg)}
 input[type=text],input[type=number]{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;font-size:1.05rem}
-input[type=text]:focus,input[type=number]:focus{outline:none;border-bottom-color:var(--fg)}
+input[type=date]{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;font-size:1.05rem;min-height:44px;-webkit-appearance:none;appearance:none;color:inherit}
+.tday{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.tday select{width:auto;flex:1;min-width:120px}.tday label{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}.tday input[type=number]{width:58px;padding:6px 0;font-size:.95rem}
+.chk{cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--fg);margin:0}
+button.li{background:none;border:0;border-top:1px solid var(--line);text-align:left;width:100%;color:inherit;font:inherit}
+.vgrp{display:flex;flex-direction:column;gap:2px}.vgrp h3{font:400 .7rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+.trip-days{display:flex;flex-direction:column;gap:22px}
+.outfit.tr{grid-template-columns:repeat(5,1fr);gap:5px}
+.outfit.tr .pc{display:flex;flex-direction:column;gap:4px;font-size:.62rem;line-height:1.2;color:var(--muted);min-width:0}.outfit.tr .pc span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+input[type=text]:focus,input[type=number]:focus,input[type=date]:focus{outline:none;border-bottom-color:var(--fg)}
 .ph-in{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center}
 .swatches{display:flex;flex-wrap:wrap;gap:10px}
 .swatches label{position:relative;cursor:pointer}
@@ -247,6 +255,7 @@ select option{background:var(--bg);color:var(--fg)}
   <button data-tab="oggi"><svg viewBox="0 0 24 24"><path d="M12 4.5a1.8 1.8 0 1 1 1.8 1.8c-1 0-1.8.7-1.8 1.7v1L21 15c.8.6.4 1.6-.6 1.6H3.6c-1 0-1.4-1-.6-1.6L12 9"/></svg>Oggi</button>
   <button data-tab="armadio"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18"/><path d="M12 3v18M9.5 11v2M14.5 11v2"/></svg>Armadio</button>
   <button data-tab="look"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18"/><path d="M5 16l4-4 3 3 2-2 5 5"/><circle cx="14.5" cy="8" r="1.5"/></svg>Look</button>
+  <button data-tab="viaggio"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="1"/><path d="M9 7V4h6v3M4 12.5h16"/></svg>Viaggio</button>
   <button data-tab="stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg>Analisi</button>
 </div></nav>
 <div id="sheet"></div>
@@ -981,9 +990,103 @@ function vStats(){
   ${cpw.length?`<div class="list">${more(cpw,x=>`<div class="li">${th(x.i)}<div class="tx"><div>${esc(x.i.name)}</div><div class="meter"><i style="width:${Math.max(2,x.c/mx*100)}%"></i></div></div><div class="num">${eur(x.c)}<div class="note">${x.n} volte</div></div></div>`)}</div>`:`<p class="muted">Inserisci il prezzo dei capi per vedere questo dato.</p>`}</section>`}`;
 }
 
+
+// ---------- Viaggio: meteo della destinazione, look per ogni giorno, valigia ----------
+let tripSel=null,tripBusy=false;const TRIP_MAX=21;
+async function geoCity(q){const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=it&format=json`);if(!r.ok)throw new Error("net");const j=await r.json();const g=j.results&&j.results[0];if(!g)throw new Error("nocity");return {name:g.name+(g.country?", "+g.country:""),lat:g.latitude,lon:g.longitude}}
+async function tripWx(tr){
+  const dates=[];for(let d=tr.from;d<=tr.to;d=addDays(d,1))dates.push(d);
+  const out={},lim=addDays(today(),15),q=`latitude=${(+tr.lat).toFixed(3)}&longitude=${(+tr.lon).toFixed(3)}&timezone=auto`;
+  const get=async u=>{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);try{const r=await fetch(u,{signal:ctl.signal,cache:"no-store"});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(to)}};
+  const fc=dates.filter(d=>d<=lim);
+  if(fc.length)try{const j=await get(`https://api.open-meteo.com/v1/forecast?${q}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&start_date=${fc[0]}&end_date=${fc[fc.length-1]}`);
+    (j.daily.time||[]).forEach((d,k)=>{const mx=j.daily.temperature_2m_max[k],mn=j.daily.temperature_2m_min[k];if(mx==null||mn==null)return;out[d]={min:Math.round(mn),max:Math.round(mx),rain:j.daily.precipitation_probability_max[k]||0,code:j.daily.weather_code[k],src:"prev"}})}catch(e){}
+  const rest=dates.filter(d=>!out[d]);
+  if(rest.length)try{const j=await get(`https://archive-api.open-meteo.com/v1/archive?${q}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&start_date=${addDays(rest[0],-365)}&end_date=${addDays(rest[rest.length-1],-365)}`);
+    (j.daily.time||[]).forEach((d,k)=>{const dd=addDays(d,365),mx=j.daily.temperature_2m_max[k],mn=j.daily.temperature_2m_min[k];if(!rest.includes(dd)||mx==null||mn==null)return;out[dd]={min:Math.round(mn),max:Math.round(mx),rain:(j.daily.precipitation_sum[k]||0)>=1?60:10,code:j.daily.weather_code[k],src:"stima"}})}catch(e){}
+  return dates.map(d=>{const w=out[d];return w?{date:d,...w,t:clampT(Math.round(w.min+(w.max-w.min)*.65))}:{date:d,src:"mano",t:S.prefs.temp}})}
+function tripDay(day,packed,usedTops,taste,avoid){
+  const t=day.t,occ=day.occ,rainy=(day.rain||0)>=60,delicate=i=>isK(i,/scamosciat|suede|tela|canvas|espadrill/i);
+  const pickN=(a,n,f)=>a.map(i=>({i,k:f(i)+Math.random()*6})).sort((x,y)=>y.k-x.k).slice(0,n).map(x=>x.i);
+  let T=cands("top",t,occ).filter(i=>(!i.layer||isVest(i))&&(!(i.under||/canotta/i.test(i.name))||t>=24)),B=cands("bottom",t,occ),Sh=cands("shoes",t,occ),O=t<16?outerPool(t,occ):[];
+  if(rainy&&Sh.some(i=>!delicate(i)))Sh=Sh.filter(i=>!delicate(i));
+  T=pickN(T,10,i=>usedTops.has(i.id)?-20:0);B=pickN(B,6,i=>packed.has(i.id)?12:0);Sh=pickN(Sh,5,i=>packed.has(i.id)?12:0);O=pickN(O,4,i=>packed.has(i.id)?12:0);
+  const all=[];
+  for(const a of T)for(const b of B)for(const s of Sh)for(const o of(O.length?O:[null])){
+    const list=[a,b,s,...(o?[o]:[])];if(!evaluate(list,taste))continue;const key=list.map(i=>i.id).sort().join(",");if(avoid&&avoid.has(key))continue;
+    let sc=Math.random()*4;for(const i of list)sc+=i.cat==="top"?(usedTops.has(i.id)?(isKnit(i)?-6:-25):0):((packed.get(i.id)||0)>=3?2:packed.has(i.id)?10:-6);
+    all.push({list,sc,key})}
+  if(!all.length)return null;
+  const top=all.map(x=>({...x,f0:x.sc+ruleVerdict(x.list,t,occ,taste,{noWx:true}).raw*14})).sort((a,b)=>b.f0-a.f0).slice(0,8)
+    .map(x=>{const list=dressUp(x.list,t,occ,taste),rv=ruleVerdict(list,t,occ,taste,{noWx:true});let f=x.sc+rv.raw*14;for(const i of list)if(!x.list.includes(i)&&i.cat!=="top"&&!packed.has(i.id))f-=4;return {list,rv,f,key:x.key}}).sort((a,b)=>b.f-a.f);
+  return top[0]}
+function tripPlanFrom(tr,only,fresh){
+  const taste=pairTaste();lwBuild();
+  try{const packed=new Map(),usedTops=new Set(),add=id=>packed.set(id,(packed.get(id)||0)+1);
+    tr.days.forEach((d,k)=>{if(only!=null&&k!==only)(d.items||[]).forEach(id=>{const i=getItem(id);if(!i)return;add(id);if(i.cat==="top")usedTops.add(id)})});
+    tr.days.forEach((d,k)=>{if(only!=null&&k!==only)return;
+      const avoid=fresh&&d.key?new Set([d.key]):null,r=tripDay(d,packed,usedTops,taste,avoid);
+      if(!r){d.items=[];d.voto=null;d.key=null;return}
+      d.items=r.list.map(i=>i.id);d.voto=r.rv.voto;d.key=r.key;r.list.forEach(i=>{add(i.id);if(i.cat==="top")usedTops.add(i.id)})})}
+  finally{LW=null;FC=null}}
+function tripItems(tr){const n={};tr.days.forEach(d=>(d.items||[]).forEach(id=>n[id]=(n[id]||0)+1));return Object.keys(n).map(id=>({i:getItem(id),n:n[id]})).filter(x=>x.i)}
+function vViaggio(){
+  const tr=tripSel&&S.trips.find(x=>x.id===tripSel);
+  if(!tr){const list=S.trips.slice().sort((a,b)=>a.from.localeCompare(b.from));
+    return `<header class="head"><span class="lbl">Meteo, look e valigia</span><h1>Viaggio</h1></header>
+    <section class="ctl">
+      <div class="f"><span class="lbl">Dove vai</span><input type="text" id="tdest" placeholder="Città" autocomplete="off" enterkeyhint="done" aria-label="Città di destinazione"></div>
+      <div class="f"><span class="lbl">Partenza</span><input type="date" id="tfrom" value="${addDays(today(),7)}" min="${today()}" aria-label="Giorno di partenza"></div>
+      <div class="f"><span class="lbl">Ritorno</span><input type="date" id="tto" value="${addDays(today(),10)}" min="${today()}" aria-label="Giorno di ritorno"></div>
+      <div class="f"><span class="lbl">Occasione</span><div class="opts">${Object.entries(OCCS).map(([k,v])=>`<label class="opt"><input type="radio" name="tocc" value="${k}" ${k==="casual"?"checked":""}>${v}</label>`).join("")}</div><p class="note">Poi la puoi cambiare giorno per giorno.</p></div>
+      <button class="btn solid" id="tgo">Prepara la valigia</button>
+    </section>
+    ${list.length?`<section><h2>I tuoi viaggi</h2><div class="list">${list.map(x=>{const f=tripItems(x)[0];return `<button class="li" data-trip="${x.id}"><div class="th">${f&&f.i.photo&&PH[f.i.photo]?img(f.i.photo):""}</div><div class="tx"><div>${esc(x.dest)}</div><div class="note">${fmtShort(x.from)} – ${fmtShort(x.to)} · ${x.days.length} giorni</div></div><div class="num">${tripItems(x).length} capi</div></button>`}).join("")}</div></section>`:`<p class="note">Ti preparo un look per ogni giorno con il meteo della destinazione, cercando di riusare pantaloni, scarpe e capispalla, e la lista dei capi da mettere in valigia.</p>`}`}
+  const its=tripItems(tr),N=tr.days.length,pk=its.filter(x=>tr.packed&&tr.packed[x.i.id]).length,st=tr.days.some(d=>d.src==="stima"),mn=tr.days.some(d=>d.src==="mano");
+  const wx=d=>d.src==="mano"?"meteo non disponibile":`${d.min}°–${d.max}°${d.rain>=50?`, pioggia ${d.src==="stima"?"probabile":d.rain+"%"}`:d.code!=null?", "+WXC(d.code):""}${d.src==="stima"?" (stima)":""}`;
+  const pc=i=>`<div class="pc">${frame(i,false)}<span>${esc(i.name)}</span></div>`;
+  const extra=[`Intimo e calze: ${N} cambi`,"Pigiama"];if(tr.days.some(d=>(d.rain||0)>=50))extra.push("Ombrello: è prevista pioggia");if(tr.days.some(d=>d.t>=24))extra.push("Occhiali da sole");if(tr.days.some(d=>d.t>=26))extra.push("Costume");
+  return `<header class="head"><button class="link" id="tback">‹ Tutti i viaggi</button><span class="lbl">${fmtShort(tr.from)} – ${fmtShort(tr.to)} · ${N} ${N===1?"giorno":"giorni"}</span><h1>${esc(tr.dest)}</h1></header>
+  ${st?`<p class="note">Per i giorni oltre le previsioni (più di due settimane da oggi) uso il meteo dello stesso periodo dell'anno scorso. Avvicinandoti alla partenza premi "Aggiorna il meteo".</p>`:""}${mn?`<p class="note">Per alcuni giorni il meteo non è disponibile: ho usato ${S.prefs.temp}°, cambialo a mano.</p>`:""}
+  <section><div class="sec-h"><h2>Un look al giorno</h2><button class="link" id="twx">Aggiorna il meteo</button></div><div class="trip-days">
+  ${tr.days.map((d,k)=>{const L=(d.items||[]).map(getItem).filter(Boolean);return `<div class="ofit"><div class="d"><span><b>${new Date(d.date+"T12:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"})}</b> · ${wx(d)}</span>${d.voto?`<span>${d.voto}/10</span>`:""}</div>
+    ${L.length?`<div class="outfit tr">${L.map(pc).join("")}</div>`:`<p class="note">Nessun abbinamento per ${d.t}° e "${OCCS[d.occ].toLowerCase()}": cambia occasione o gradi.</p>`}
+    <div class="tday"><select data-docc="${k}" aria-label="Occasione del ${fmtShort(d.date)}">${Object.entries(OCCS).map(([o,v])=>`<option value="${o}" ${d.occ===o?"selected":""}>${v}</option>`).join("")}</select><label>Gradi <input type="number" data-dt="${k}" value="${d.t}" min="-5" max="38" inputmode="numeric"></label><button class="link" data-dre="${k}">Un'altra</button></div></div>`}).join("")}
+  </div></section>
+  <section><div class="sec-h"><h2>Valigia</h2><span class="note" id="pcnt">${pk}/${its.length} in valigia</span></div>
+  ${Object.keys(CATS).map(c=>{const g=its.filter(x=>x.i.cat===c);return g.length?`<div class="vgrp"><h3>${CATS[c]} · ${g.length}</h3>${g.map(x=>`<label class="li chk"><div class="th">${x.i.photo&&PH[x.i.photo]?img(x.i.photo):sil(x.i.cat,x.i.color)}</div><div class="tx"><div>${esc(x.i.name)}</div><div class="note">${x.n===1?"1 giorno":x.n+" giorni"}</div></div><input type="checkbox" data-pack="${x.i.id}" ${tr.packed&&tr.packed[x.i.id]?"checked":""} aria-label="${esc(x.i.name)} in valigia"></label>`).join("")}</div>`:""}).join("")}
+  <div class="vgrp"><h3>Non dimenticare</h3><ul class="why">${extra.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></section>
+  <div class="row"><button class="btn line" id="tregen">Rifai tutte le proposte</button><button class="btn danger" id="tdel">Elimina il viaggio</button></div>`}
+async function newTrip(){
+  const q=s=>document.querySelector(s),dest=q("#tdest").value.trim(),from=q("#tfrom").value,to=q("#tto").value,occ=(q('input[name=tocc]:checked')||{}).value||"casual",b=q("#tgo");
+  if(!dest)return toast("Scrivi dove vai");if(!from||!to||to<from)return toast("Controlla le date: il ritorno viene prima della partenza");
+  if(from<today())return toast("La partenza è già passata");if(diff(from,to)>=TRIP_MAX)return toast(`Al massimo ${TRIP_MAX} giorni`);
+  if(tripBusy)return;tripBusy=true;b.disabled=true;b.textContent="Cerco il meteo…";
+  try{let g;try{g=await geoCity(dest)}catch(e){return toast(e&&e.message==="nocity"?"Non trovo questa città: prova a scriverla in un altro modo":"Non riesco a cercare la città adesso: controlla la connessione")}
+    const tr={id:uid(),dest:g.name,lat:g.lat,lon:g.lon,from,to,occ,packed:{},at:Date.now()};
+    tr.days=(await tripWx(tr)).map(d=>({...d,occ}));b.textContent="Preparo i look…";await new Promise(r=>setTimeout(r,30));
+    tripPlanFrom(tr);S.trips.push(tr);save();tripSel=tr.id;render();window.scrollTo(0,0)}
+  finally{tripBusy=false;if(b.isConnected){b.disabled=false;b.textContent="Prepara la valigia"}}}
+function bindViaggio(){
+  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+  const g=$("#tgo");if(g)g.onclick=newTrip;
+  $$("[data-trip]").forEach(b=>b.onclick=()=>{tripSel=b.dataset.trip;render();window.scrollTo(0,0)});
+  const bk=$("#tback");if(bk)bk.onclick=()=>{tripSel=null;render();window.scrollTo(0,0)};
+  const tr=tripSel&&S.trips.find(x=>x.id===tripSel);if(!tr)return;
+  const re=(k,fresh)=>{const y=window.scrollY;tripPlanFrom(tr,k,fresh);save();render();window.scrollTo(0,y)};
+  $$("[data-docc]").forEach(s=>s.onchange=()=>{tr.days[+s.dataset.docc].occ=s.value;re(+s.dataset.docc)});
+  $$("[data-dt]").forEach(n=>n.onchange=()=>{const v=Math.round(+n.value);if(n.value===""||!isFinite(v))return;const d=tr.days[+n.dataset.dt];d.t=clampT(v);d.manual=1;re(+n.dataset.dt)});
+  $$("[data-dre]").forEach(b=>b.onclick=()=>re(+b.dataset.dre,true));
+  $$("[data-pack]").forEach(c=>c.onchange=()=>{tr.packed=tr.packed||{};if(c.checked)tr.packed[c.dataset.pack]=1;else delete tr.packed[c.dataset.pack];save();const e=$("#pcnt"),its=tripItems(tr);if(e)e.textContent=`${its.filter(x=>tr.packed[x.i.id]).length}/${its.length} in valigia`});
+  $("#tregen").onclick=()=>{const y=window.scrollY;tripPlanFrom(tr);save();render();window.scrollTo(0,y)};
+  $("#twx").onclick=async e=>{const b=e.currentTarget;if(tripBusy)return;tripBusy=true;b.textContent="Aggiorno…";
+    try{const nw=await tripWx(tr);nw.forEach((w,k)=>{const d=tr.days[k];if(!d||w.src==="mano")return;Object.assign(d,{min:w.min,max:w.max,rain:w.rain,code:w.code,src:w.src});if(!d.manual)d.t=w.t});tripPlanFrom(tr);save();render();toast("Meteo aggiornato")}
+    catch(err){toast("Non riesco ad aggiornare il meteo adesso")}finally{tripBusy=false}};
+  $("#tdel").onclick=e=>{const b=e.currentTarget;if(b.dataset.a!=="1"){b.dataset.a="1";b.textContent="Tocca di nuovo per eliminare";setTimeout(()=>{if(b.isConnected){b.dataset.a="";b.textContent="Elimina il viaggio"}},4000);return}
+    S.trips=S.trips.filter(x=>x!==tr);tripSel=null;save();render();window.scrollTo(0,0);toast("Viaggio eliminato")}}
 function render(){
   const a=document.getElementById("app");
-  a.innerHTML=tab==="oggi"?vOggi():tab==="armadio"?vArmadio():tab==="look"?vLook():vStats();
+  a.innerHTML=tab==="oggi"?vOggi():tab==="armadio"?vArmadio():tab==="look"?vLook():tab==="viaggio"?vViaggio():vStats();
   document.querySelectorAll("nav.bar button").forEach(b=>b.dataset.tab===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   bind();
   if(tab==="oggi"&&cur&&!cur.empty&&cur.aiState==="queued"&&AI){cur.aiState="loading";askStylist()}
@@ -996,6 +1099,7 @@ function bind(){
   $$("[data-photo]").forEach(b=>b.onclick=()=>pickLookPhoto(b.dataset.photo));
   $$("[data-del]").forEach(b=>b.onclick=()=>{if(b.dataset.a!=="1"){b.dataset.a="1";b.textContent="Tocca di nuovo per eliminare";setTimeout(()=>{if(b.isConnected){b.dataset.a="";b.textContent="Elimina questo look"}},4000);return}deleteLook(b.dataset.del)});
   $$("[data-vote]").forEach(b=>b.onclick=()=>vote(b.dataset.look,+b.dataset.vote));
+  if(tab==="viaggio")bindViaggio();
   if(tab==="oggi"){
     const r=$("#temp");if(r){r.oninput=()=>$("#tout").textContent=r.value+"°";r.onchange=()=>{setDayT(+r.value);save();shown.clear();cur=null;render()}}
     const wg=$("#wxgo");if(wg)wg.onclick=()=>{wg.disabled=true;wg.textContent="Leggo il meteo…";updateWx(true)};
@@ -1249,7 +1353,7 @@ let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!docume
   const saved=await DB.get("state");
   if(saved&&Array.isArray(saved.items)){S=saved;S.prefs=S.prefs||{temp:12,occ:"casual"};S.looks=S.looks||[]}
   else DB.put("state",S);
-  if(!S.plans||typeof S.plans!=="object"||Array.isArray(S.plans))S.plans={};cleanDays();S.items.forEach(i=>{if(i.color==="blu")i.color="navy"});
+  if(!S.plans||typeof S.plans!=="object"||Array.isArray(S.plans))S.plans={};if(!Array.isArray(S.trips))S.trips=[];cleanDays();S.items.forEach(i=>{if(i.color==="blu")i.color="navy"});
   S.looks.forEach(l=>{delete l.aiState;delete l.aiErr;if(l.ai){l.ai.bene=list3(l.ai.bene);l.ai.sistemare=list3(l.ai.sistemare);l.ai.voto=vote10(l.ai.voto)}if(l.stylist)l.stylist.voto=vote10(l.stylist.voto);if(!Array.isArray(l.items))l.items=[]});
   await loadPhotos([...S.items.map(i=>i.photo),...S.looks.map(l=>l.photo),...S.looks.map(l=>l.photoBack)]);
   cur=null;if((S.seedVer||0)>=SEED)render();
