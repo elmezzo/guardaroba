@@ -1,0 +1,87 @@
+{
+ "trips": [
+  {
+   "id": "bcn-2026-12",
+   "dest": "Barcellona",
+   "lat": 41.38879,
+   "lon": 2.15899,
+   "from": "2026-12-11",
+   "to": "2026-12-14",
+   "occ": "casual",
+   "days": [
+    {
+     "date": "2026-12-11",
+     "min": 5,
+     "max": 16,
+     "rain": 0,
+     "code": 2,
+     "t": 12,
+     "occ": "casual",
+     "items": [
+      "Nudie Flare Glenn blu scuro",
+      "T-shirt Guess beige",
+      "Maglione BOB a trecce verde con toppe patchwork",
+      "Cappotto Sseinse doppiopetto spigato grigio e panna",
+      "Chelsea Spherica military",
+      "Sciarpa Polo Ralph Lauren in lana grigio melange"
+     ],
+     "voto": 9
+    },
+    {
+     "date": "2026-12-12",
+     "min": 6,
+     "max": 15,
+     "rain": 0,
+     "code": 2,
+     "t": 12,
+     "occ": "casual",
+     "items": [
+      "Nudie Flare Glenn blu scuro",
+      "T-shirt Armani Exchange oliva essential",
+      "Maglione Ermenegildo Zegna a coste rosso con toppe sulle spalle",
+      "Cappotto Sseinse doppiopetto spigato grigio e panna",
+      "Chelsea Spherica military",
+      "Sciarpa Polo Ralph Lauren in lana grigio melange"
+     ],
+     "voto": 9
+    },
+    {
+     "date": "2026-12-13",
+     "min": 6,
+     "max": 15,
+     "rain": 0,
+     "code": 2,
+     "t": 12,
+     "occ": "casual",
+     "items": [
+      "Nudie Flare Glenn blu scuro",
+      "T-shirt Ralph Lauren bianca slim",
+      "Maglione BOB a trecce verde con toppe patchwork",
+      "Cappotto Sseinse doppiopetto spigato grigio e panna",
+      "Chelsea Spherica military",
+      "Sciarpa Polo Ralph Lauren in lana grigio melange"
+     ],
+     "voto": 10
+    },
+    {
+     "date": "2026-12-14",
+     "min": 5,
+     "max": 16,
+     "rain": 0,
+     "code": 2,
+     "t": 12,
+     "occ": "casual",
+     "items": [
+      "Nudie Flare Glenn blu scuro",
+      "T-shirt Emporio Armani tortora logo ricamato",
+      "Maglione Ermenegildo Zegna a coste rosso con toppe sulle spalle",
+      "Cappotto Sseinse doppiopetto spigato grigio e panna",
+      "Chelsea Spherica military",
+      "Sciarpa Polo Ralph Lauren in lana grigio melange"
+     ],
+     "voto": 9
+    }
+   ]
+  }
+ ]
+}
