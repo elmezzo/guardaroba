@@ -1338,12 +1338,13 @@ async function seedWardrobe(){
 async function seedTrips(){
   let data;try{const r=await fetch("viaggi.json?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;data=await r.json()}catch(e){return}
   const arr=data&&Array.isArray(data.trips)?data.trips:[];S.tripSeeds=Array.isArray(S.tripSeeds)?S.tripSeeds:[];let n=0;
-  const byName=x=>{const k=String(x||"").toLowerCase();const i=S.items.find(i=>i.name.toLowerCase()===k);return i&&i.id};
+  const byName=x=>{const k=clip(x,60).toLowerCase();const i=S.items.find(i=>i.name.toLowerCase()===k);return i&&i.id};
   for(const t of arr){if(!t||typeof t.id!=="string"||S.tripSeeds.includes(t.id)||S.trips.some(x=>x.id===t.id))continue;
     if(!Array.isArray(t.days)||!t.days.length||typeof t.from!=="string"||typeof t.to!=="string")continue;
     const days=t.days.map(d=>{const items=(Array.isArray(d.items)?d.items:[]).map(byName).filter(Boolean);
       return {date:String(d.date),min:+d.min,max:+d.max,rain:+d.rain||0,code:d.code!=null?+d.code:null,src:"prev",t:clampT(Math.round(+d.t||S.prefs.temp)),occ:OCCS[d.occ]?d.occ:"casual",items,voto:+d.voto>0?Math.min(10,Math.round(+d.voto)):null,key:items.slice().sort().join(",")}});
-    S.trips.push({id:t.id,dest:clip(t.dest,60)||"Viaggio",lat:+t.lat,lon:+t.lon,from:t.from,to:t.to,occ:OCCS[t.occ]?t.occ:"casual",packed:{},at:Date.now(),days});
+    const rep=Array.isArray(t.replaces)?t.replaces:[],prev=S.trips.find(x=>rep.includes(x.id));S.trips=S.trips.filter(x=>!rep.includes(x.id));
+    S.trips.push({id:t.id,dest:clip(t.dest,60)||"Viaggio",lat:+t.lat,lon:+t.lon,from:t.from,to:t.to,occ:OCCS[t.occ]?t.occ:"casual",packed:prev&&prev.packed||{},at:Date.now(),days});if(prev&&tripSel===prev.id)tripSel=t.id;
     S.tripSeeds.push(t.id);n++}
   if(n){save();if(tab==="viaggio")render();toast(n===1?"Viaggio caricato: lo trovi in Viaggio":`${n} viaggi caricati: li trovi in Viaggio`)}
 }
