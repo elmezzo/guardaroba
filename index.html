@@ -425,7 +425,7 @@ function ruleVerdict(list,t,occ,taste,o={}){
   // regole classiche e tendenze
   const shorts=bot&&isShorts(bot);
   if(shorts&&top&&isKnit(top)&&isHeavy(top)){sc-=.6;neg.push({d:-.6,w:2,t:"maglione pesante con i pantaloni corti"})}
-  if(shorts&&t<20){sc-=1.5;neg.push({d:-1.5,w:3,t:`pantaloni corti a ${t} °C`})}
+  if(shorts&&t<24){sc-=1.5;neg.push({d:-1.5,w:3,t:`pantaloni corti a ${t} °C`})}
   if(t>=26&&top&&isHeavy(top)){sc-=1.2;if(t>=30&&capV>6){capV=6;capWhy=`con maniche lunghe sopra i 30 °C il voto non supera 6`}neg.push({d:-1.2,w:3,t:`maniche lunghe e tessuto pesante a ${t} °C`})}
   if(t>=28&&occ==="casual"&&bot&&isK(bot,/jeans/i)&&!shorts&&S.items.some(isShorts)){sc-=.6;neg.push({d:-.6,w:2,t:`jeans lunghi a ${t} °C, con i corti staresti meglio`})}
   if(t>=28&&bot&&isK(bot,/felpa|jogger|tuta(?!.*bermuda)/i)&&!shorts){sc-=.8;neg.push({d:-.8,w:2,t:`pantalone in felpa con questo caldo`})}
@@ -706,7 +706,7 @@ function addAcc(L,t,occ,taste){
   return L}
 function dressUp(list,t,occ,taste){return addAcc(addUnder(list.filter(i=>i.cat!=="acc"),t,occ,taste),t,occ,taste)}
 const isHeavy=i=>/manica lunga|maniche lunghe|rugby|felpa|flanella|cashmere|lana|dolcevita|maglion|velluto/i.test(i.name+" "+(i.descr||""));
-const warmOk=(i,t)=>i.cat==="top"&&t<20&&/\blino\b/i.test(i.name+" "+(i.descr||""))?false:isShorts(i)?t>=20:isShortSleeve(i)?t>=17:i.cat==="shoes"&&t<10?!/mesh|tessuto|\btela\b|canvas|running|gel-|espadrill|sandal/i.test(i.name+" "+(i.descr||"")):true;
+const warmOk=(i,t)=>i.cat==="top"&&t<20&&/\blino\b/i.test(i.name+" "+(i.descr||""))?false:isShorts(i)?t>=24:isShortSleeve(i)?t>=17:i.cat==="shoes"&&t<10?!/mesh|tessuto|\btela\b|canvas|running|gel-|espadrill|sandal/i.test(i.name+" "+(i.descr||"")):true;
 const coolOk=(i,t)=>!((t>=26&&isHeavy(i))||(i.cat==="shoes"&&t>=17&&i.seasons.length&&!i.seasons.some(s=>s==="estate"||s==="primavera"))||(i.cat==="shoes"&&t>=21&&/chelsea|stival|boot|scamosciat|camoscio|suede/i.test(i.name+" "+(i.descr||"")))||(t>=22&&isKnit(i))||(t>=18&&isKnit(i)&&i.seasons.length&&!i.seasons.includes("primavera"))||(t<8&&i.seasons.length&&!i.seasons.includes("inverno"))||(t>=22&&i.seasons.length&&!i.seasons.some(s=>s==="estate"||s==="primavera")));
 const outerPool=(t,occ)=>{const o=cands("outer",t,occ),nw=needW(t),l=o.filter(i=>!/piumino|parka|cappotto|montone|shearling/i.test(i.name));
   const city=i=>/cappotto|boucl|doppiopetto|peacoat|blazer|in pelle|\blana\b|quadri|giacca(?!.*(?:pile|trapuntat|tecnic|vento))/i.test(i.name+" "+(i.descr||""));
