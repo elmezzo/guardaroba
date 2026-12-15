@@ -376,7 +376,7 @@ function ruleVerdict(list,t,occ,taste,o={}){
   if(t<16&&!out){sc-=t<8?2:1.2;capV=t<8?5:6;capWhy=`senza capospalla sotto i ${t<8?8:16} °C il voto non supera ${capV}`;neg.push({d:t<8?-2:-1.2,w:4,t:`a ${t} °C manca un capospalla`});if(!S.items.some(i=>i.cat==="outer"))tips.unshift("Non hai ancora capispalla nell'armadio: aggiungine uno e lo inserisco nelle proposte.")}
   if(out&&t>=14&&/piumino|parka|cappotto|montone|shearling/i.test(out.name)){sc-=.6;neg.push({d:-.6,w:2,t:`${out.name} è troppo pesante per ${t} °C`})}
   if(top&&isVest(top)&&list.filter(i=>i.cat==="top").length<2){sc-=1.5;neg.push({d:-1.5,w:3,t:"il gilet va portato sopra una maglia o una camicia"})}
-  if(out&&needW(t)&&outerW(out)<needW(t)){const gap=needW(t)-outerW(out),hard=gap>=2||t<10&&outerW(out)<2;const d=hard?-2:-.8;sc+=d;neg.push({d,w:hard?4:2,t:`${out.name} è troppo leggero per ${t} °C`});if(hard){hardMiss=true;if(capV>5){capV=5;capWhy=`con un capospalla leggero a ${t} °C il voto non supera 5`}}else if(capV>7){capV=7;capWhy=`capospalla al limite per ${t} °C: il voto non supera 7`}}
+  if(out&&needW(t,occ)&&outerW(out)<needW(t,occ)){const gap=needW(t,occ)-outerW(out),hard=gap>=2||t<10&&outerW(out)<2;const d=hard?-2:-.8;sc+=d;neg.push({d,w:hard?4:2,t:`${out.name} è troppo leggero per ${t} °C`});if(hard){hardMiss=true;if(capV>5){capV=5;capWhy=`con un capospalla leggero a ${t} °C il voto non supera 5`}}else if(capV>7){capV=7;capWhy=`capospalla al limite per ${t} °C: il voto non supera 7`}}
   if(t<12&&by("top")){const kn=list.filter(i=>i.cat==="top"&&isKnit(i)&&!isVest(i));if(!kn.length){sc-=1.5;neg.push({d:-1.5,w:4,t:`a ${t} °C manca un maglione sotto il capospalla`});if(capV>6){capV=6;capWhy=`senza maglione a ${t} °C il voto non supera 6`}}
     else if(occ!=="sport"&&!kn.some(isWool)){sc-=.8;neg.push({d:-.8,w:3,t:`a ${t} °C il maglione dovrebbe essere di lana`});if(capV>8){capV=8;capWhy=`senza lana a ${t} °C il voto non supera 8`}}}
   if(t<11&&!accs.some(i=>/sciarpa|scaldacollo/i.test(i.name))&&!list.some(i=>i.cat==="top"&&(hiNeck(i)||/scialle|collo alto/i.test(i.name)))&&S.items.some(i=>i.cat==="acc"&&/sciarpa|scaldacollo/i.test(i.name))){sc-=.6;neg.push({d:-.6,w:2,t:`collo scoperto a ${t} °C: serve la sciarpa`})}
@@ -708,14 +708,14 @@ function dressUp(list,t,occ,taste){return addAcc(addUnder(list.filter(i=>i.cat!=
 const isHeavy=i=>/manica lunga|maniche lunghe|rugby|felpa|flanella|cashmere|lana|dolcevita|maglion|velluto/i.test(i.name+" "+(i.descr||""));
 const warmOk=(i,t)=>i.cat==="top"&&t<20&&/\blino\b/i.test(i.name+" "+(i.descr||""))?false:isShorts(i)?t>=24:isShortSleeve(i)?t>=17:i.cat==="shoes"&&t<10?!/mesh|tessuto|\btela\b|canvas|running|gel-|espadrill|sandal/i.test(i.name+" "+(i.descr||"")):true;
 const coolOk=(i,t)=>!((t>=26&&isHeavy(i))||(i.cat==="shoes"&&t>=17&&i.seasons.length&&!i.seasons.some(s=>s==="estate"||s==="primavera"))||(i.cat==="shoes"&&t>=21&&/chelsea|stival|boot|scamosciat|camoscio|suede/i.test(i.name+" "+(i.descr||"")))||(t>=22&&isKnit(i))||(t>=18&&isKnit(i)&&i.seasons.length&&!i.seasons.includes("primavera"))||(t<8&&i.seasons.length&&!i.seasons.includes("inverno"))||(t>=22&&i.seasons.length&&!i.seasons.some(s=>s==="estate"||s==="primavera")));
-const outerPool=(t,occ)=>{const o=cands("outer",t,occ),nw=needW(t),l=o.filter(i=>!/piumino|parka|cappotto|montone|shearling/i.test(i.name));
+const outerPool=(t,occ)=>{const o=cands("outer",t,occ),nw=needW(t,occ),l=o.filter(i=>!/piumino|parka|cappotto|montone|shearling/i.test(i.name));
   const city=i=>/cappotto|boucl|doppiopetto|peacoat|blazer|in pelle|\blana\b|quadri|giacca(?!.*(?:pile|trapuntat|tecnic|vento))/i.test(i.name+" "+(i.descr||""));
   if(nw){for(let w=nw;w>=Math.max(1,nw-1);w--){let p=o.filter(i=>outerW(i)>=w);if(occ==="sport"&&p.length){const sp=p.filter(i=>!city(i));if(sp.length)p=sp}else if(occ==="sport")p=[];if(!p.length)for(const oc of[...(OCC_FB[occ]||[]),"casual"]){p=candsRaw("outer",t,oc).filter(i=>outerW(i)>=w&&(occ!=="sport"||!city(i)));if(p.length)break}if(p.length)return p}return o}
   return t>=14&&l.length?l:o};
 const outerW=i=>{if(!i||i.cat!=="outer")return 0;const x=i.name+" "+(i.descr||"");if(/impermeabil|harrington|similpelle|ecopelle|giacca leggera/i.test(x))return 0;
   if(/piumino|parka|montone|shearling/i.test(x)&&!/imbottitura legger/i.test(x))return 3;if(/cappotto|peacoat|doppiopetto|montgomery|loden/i.test(x))return 2;
   if(/pile|pelle|trapuntat|imbottit|\blana\b|misto lana|blazer/i.test(x))return 1;return 0};
-const needW=t=>t<3?3:t<10?2:t<14?1:0;
+const needW=(t,occ)=>t<3&&occ!=="lavoro"&&occ!=="elegante"?3:t<10?2:t<14?1:0;
 const isWarmOuter=i=>outerW(i)>=2;
 const isWool=i=>/\blana\b|misto lana|cashmere|cachemire|merino|alpaca|mohair/i.test(i.name+" "+(i.descr||""));
 const PAT_F=/quadri|tartan|righe|a fasce|nordic|jacquard|patchwork|pied-de-poule|medaglion|paisley|stampa|multicolor|foglie|camouflage|mimetic|color ?block|geo map|micro-aquile|gessat|pinstripe|collage/i,PAT_H=/spigat|microfantasia|microquadri|collo tartan|pied de poule|boucl|puntini|toppe|ricam/i;
@@ -1093,8 +1093,8 @@ function tripDay(day,packed,usedTops,taste,avoid){
     let sc=Math.random()*4;for(const i of list)sc+=i.cat==="top"?(usedTops.has(i.id)?(isKnit(i)?-6:-25):0):((packed.get(i.id)||0)>=3?2:packed.has(i.id)?10:-6);
     all.push({list,sc,key})}
   if(!all.length)return null;
-  const top=all.map(x=>({...x,f0:x.sc+ruleVerdict(x.list,t,occ,taste,{noWx:true}).raw*14})).sort((a,b)=>b.f0-a.f0).slice(0,8)
-    .map(x=>{const list=dressUp(x.list,t,occ,taste),rv=ruleVerdict(list,t,occ,taste,{noWx:true});let f=x.sc+rv.raw*14;for(const i of list)if(!x.list.includes(i)&&i.cat!=="top"&&!packed.has(i.id))f-=4;return {list,rv,f,key:x.key}}).sort((a,b)=>b.f-a.f);
+  const top=all.map(x=>({...x,f0:x.sc+ruleVerdict(x.list,t,occ,taste,{noWx:true}).raw*14})).sort((a,b)=>b.f0-a.f0).slice(0,24)
+    .map(x=>{const list=dressUp(x.list,t,occ,taste),rv=ruleVerdict(list,t,occ,taste,{noWx:true});let f=x.sc+rv.raw*14;for(const i of list)if(!x.list.includes(i)&&i.cat!=="top"&&!packed.has(i.id))f-=4;return {list,rv,f,key:x.key}}).sort((a,b)=>b.rv.voto-a.rv.voto||b.f-a.f);
   return top[0]}
 function tripPlanFrom(tr,only,fresh){
   const taste=pairTaste();lwBuild();
