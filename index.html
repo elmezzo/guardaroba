@@ -151,8 +151,8 @@ section{display:flex;flex-direction:column;gap:14px}
 .sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0f0e0d;z-index:35}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
   padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px))}
-nav.bar .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:var(--navh)}
-nav.bar button{border:0;background:none;color:var(--muted);font:400 .64rem/1 var(--body);letter-spacing:.16em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;position:relative}
+nav.bar .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);height:var(--navh)}
+nav.bar button{border:0;background:none;color:var(--muted);font:400 .6rem/1 var(--body);letter-spacing:.1em;min-width:0;padding:0;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;position:relative}
 nav.bar svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 nav.bar button[aria-current="page"]{color:var(--fg)}
 nav.bar button[aria-current="page"]::after{content:"";position:absolute;top:0;left:30%;right:30%;height:1px;background:var(--fg)}
@@ -247,6 +247,12 @@ select option{background:var(--bg);color:var(--fg)}
 .bres{display:grid;grid-template-columns:110px 1fr;gap:18px;align-items:center}
 .bres .tx{display:flex;flex-direction:column;gap:8px;min-width:0}
 @media (max-width:400px){.buy{grid-template-columns:1fr}}
+.b10p{display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);background:var(--surface)}.b10p b{font:400 1.3rem/1 var(--display);font-variant-numeric:tabular-nums}.b10p .meter i{transition:width .3s}
+button.ofit.b10{background:none;border:0;border-top:1px solid var(--line);text-align:left;width:100%;color:inherit;font:inherit;padding:14px 0 0}
+.ofit.b10 .ten{font:400 1.5rem/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}.ofit.b10 .ten small{font-size:.75rem;color:var(--muted)}
+.ofit.b10 q{font:italic 400 .98rem/1.4 var(--display);color:var(--fg);quotes:"\201C" "\201D"}
+.opt small.count{margin-left:3px;font-size:.7rem}
+
 </style>
 
 <div class="sbar" aria-hidden="true"></div>
@@ -255,6 +261,7 @@ select option{background:var(--bg);color:var(--fg)}
   <button data-tab="oggi"><svg viewBox="0 0 24 24"><path d="M12 4.5a1.8 1.8 0 1 1 1.8 1.8c-1 0-1.8.7-1.8 1.7v1L21 15c.8.6.4 1.6-.6 1.6H3.6c-1 0-1.4-1-.6-1.6L12 9"/></svg>Oggi</button>
   <button data-tab="armadio"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18"/><path d="M12 3v18M9.5 11v2M14.5 11v2"/></svg>Armadio</button>
   <button data-tab="look"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18"/><path d="M5 16l4-4 3 3 2-2 5 5"/><circle cx="14.5" cy="8" r="1.5"/></svg>Look</button>
+  <button data-tab="top"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg>Da 10</button>
   <button data-tab="viaggio"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="1"/><path d="M9 7V4h6v3M4 12.5h16"/></svg>Viaggio</button>
   <button data-tab="stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg>Analisi</button>
 </div></nav>
@@ -1162,7 +1169,7 @@ function bindViaggio(){
     S.trips=S.trips.filter(x=>x!==tr);tripSel=null;save();render();window.scrollTo(0,0);toast("Viaggio eliminato")}}
 function render(){
   const a=document.getElementById("app");
-  a.innerHTML=tab==="oggi"?vOggi():tab==="armadio"?vArmadio():tab==="look"?vLook():tab==="viaggio"?vViaggio():vStats();
+  a.innerHTML=tab==="oggi"?vOggi():tab==="armadio"?vArmadio():tab==="look"?vLook():tab==="viaggio"?vViaggio():tab==="top"?vTop():vStats();
   document.querySelectorAll("nav.bar button").forEach(b=>b.dataset.tab===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   bind();
   if(tab==="oggi"&&cur&&!cur.empty&&cur.aiState==="queued"&&AI){cur.aiState="loading";askStylist()}
@@ -1176,6 +1183,7 @@ function bind(){
   $$("[data-del]").forEach(b=>b.onclick=()=>{if(b.dataset.a!=="1"){b.dataset.a="1";b.textContent="Tocca di nuovo per eliminare";setTimeout(()=>{if(b.isConnected){b.dataset.a="";b.textContent="Elimina questo look"}},4000);return}deleteLook(b.dataset.del)});
   $$("[data-vote]").forEach(b=>b.onclick=()=>vote(b.dataset.look,+b.dataset.vote));
   if(tab==="viaggio")bindViaggio();
+  if(tab==="top")bindTop();
   if(tab==="oggi"){
     const r=$("#temp");if(r){r.oninput=()=>$("#tout").textContent=r.value+"°";r.onchange=()=>{setDayT(+r.value);save();shown.clear();cur=null;render()}}
     const wg=$("#wxgo");if(wg)wg.onclick=()=>{wg.disabled=true;wg.textContent="Leggo il meteo…";updateWx(true)};
@@ -1209,6 +1217,89 @@ function bind(){
   if(tab==="stats")$("#buy").onclick=()=>buyCheck();
   if(tab==="look")$$("input[name=lf]").forEach(x=>x.onchange=()=>{lookF=x.value;render()});
 }
+
+// ===== i look da 10 =====
+const B10_T=[-1,2,5,7,9,11,13,15,17,19,22,25,28,31];
+let b10Run=null,b10Prog=0,b10F="tutti",b10N=12;
+const b10Hash=s=>{let h=0;for(let k=0;k<s.length;k++)h=(h*31+s.charCodeAt(k))|0;return h};
+let B10_E=null;
+function b10Sig(){if(B10_E==null)B10_E=b10Hash([ruleVerdict,dressUp,addUnder,addAcc,evaluate,cands,candsRaw,outerPool,underOk].map(f=>String(f)).join("|"));
+  return b10Hash(JSON.stringify([B10_E,B10_T,S.items.filter(i=>!i.example).map(i=>[i.id,i.name,i.cat,i.color,i.seasons,i.occ,i.layer||0,i.under||0,i.descr||"",i.sub||""]),S.looks.filter(l=>l.vote).map(l=>[l.items,l.vote])]))}
+const b10Fresh=()=>!!(S.best10&&S.best10.sig===b10Sig());
+function b10Combos(t,occ){
+  const real=a=>a.filter(i=>!i.example);
+  let T0=real(cands("top",t,occ,false)).filter(i=>(!i.layer||isVest(i))&&(!(i.under||/canotta/i.test(i.name))||t>=24));
+  if(t<12){const k=T0.filter(i=>isKnit(i)&&!isVest(i)),kw=k.filter(i=>occ==="sport"||isWool(i));T0=kw.length>=3?kw:k.length?k:T0}
+  else if(t<14&&occ==="lavoro"){const k=T0.filter(isKnit);if(k.length)T0=k}
+  const B=real(cands("bottom",t,occ,false)),D=real(cands("dress",t,occ,false)),Sh=real(cands("shoes",t,occ,false)),O=t<16?real(outerPool(t,occ)):[];
+  const bases=[];for(const a of T0)for(const b of B)bases.push([a,b]);for(const d of D)bases.push([d]);
+  if(occ==="casual"&&t>=17&&t<27){const Ly=real(cands("top",t,occ,false)).filter(isOpen),Te=real(cands("top",t,occ,false)).filter(isTee);for(const a of Te)for(const l of Ly)for(const b of B)bases.push([a,l,b])}
+  const out=[];for(const base of bases)for(const s of Sh)for(const o of(O.length?O:[null]))out.push(o?[...base,s,o]:[...base,s]);return out}
+function best10(force){
+  const sig=b10Sig();if(!force&&S.best10&&S.best10.sig===sig)return null;if(b10Run)return b10Run;
+  b10Prog=0;
+  b10Run=(async()=>{const taste=pairTaste(),found=new Map(),top={},sc=[];let n=0;
+    for(const occ of Object.keys(OCCS))for(const t of B10_T)sc.push([t,occ]);
+    for(let si=0;si<sc.length;si++){const [t,occ]=sc[si],o0={noWx:true,season:t<14?"inverno":t<22?"primavera":"estate"};
+      let C=[],k=0;const R=Math.random;
+      try{Math.random=()=>.5;lwBuild();C=b10Combos(t,occ)}finally{Math.random=R;LW=null;FC=null}
+      while(k<C.length){const t0=performance.now();
+        try{Math.random=()=>.5;lwBuild();
+          for(;k<C.length&&performance.now()-t0<28;k++){const list=C[k];if(!evaluate(list,taste))continue;n++;
+            const q=ruleVerdict(list,t,occ,taste,o0),fx=q.perche.filter(x=>x.d<0&&/collo scoperto|mani scoperte/.test(x.t)).reduce((a,x)=>a-x.d,0);
+            if((top[occ]||0)<q.voto&&q.raw+fx<8)top[occ]=q.voto;
+            if(q.raw+fx<8)continue;
+            const L=dressUp(list,t,occ,taste),rv=ruleVerdict(L,t,occ,taste,o0);if((top[occ]||0)<rv.voto)top[occ]=rv.voto;if(rv.voto!==10)continue;
+            const key=occ+":"+list.map(i=>i.id).sort().join(",");let e=found.get(key);
+            if(!e){e={occ,temps:[],v:[]};found.set(key,e)}e.temps.push(t);e.v.push({t,ids:L.map(i=>i.id),g:rv.giudizio})}
+        }finally{Math.random=R;LW=null;FC=null}
+        b10Prog=(si+k/Math.max(1,C.length))/sc.length;const p=document.getElementById("b10p");if(p){p.querySelector("i").style.width=Math.round(b10Prog*100)+"%";p.querySelector("b").textContent=Math.round(b10Prog*100)+"%"}
+        await new Promise(r=>setTimeout(r,0))}
+      if(!C.length){b10Prog=(si+1)/sc.length;await new Promise(r=>setTimeout(r,0))}}
+    const looks=[...found.values()].map(e=>{const m=e.v[Math.floor((e.v.length-1)/2)];return {occ:e.occ,temps:e.temps,t:m.t,ids:m.ids,g:m.g}});
+    S.best10={sig,at:Date.now(),n,top,looks};save();b10Run=null;if(tab==="top"&&!document.querySelector("#sheet .pane"))render()})();
+  return b10Run}
+function b10Order(ls){const used={},out=[],rest=ls.slice();
+  while(rest.length){let bi=0,bv=-1e9;rest.forEach((l,k)=>{const v=l.temps.length*2-l.ids.reduce((a,id)=>a+(used[id]||0)*3,0);if(v>bv){bv=v;bi=k}});const l=rest.splice(bi,1)[0];l.ids.forEach(id=>used[id]=(used[id]||0)+1);out.push(l)}return out}
+const b10Range=l=>{const a=Math.min(...l.temps),b=Math.max(...l.temps);return a===b?`intorno ai ${a} °C`:`da ${a} a ${b} °C`};
+const b10Near=t=>B10_T.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a);
+function b10Live(){const B=S.best10;if(!B)return [];return B.looks.map(l=>({...l,list:l.ids.map(getItem).filter(Boolean)})).filter(l=>l.list.length===l.ids.length)}
+function vTop(){
+  const fresh0=b10Fresh(),B=S.best10;if(!fresh0&&!b10Run)best10();
+  const run=!!b10Run,pc=Math.round(b10Prog*100);
+  const prog=run?`<div class="b10p" id="b10p" role="status"><div class="row" style="justify-content:space-between"><span class="lbl">${B?"Aggiorno":"Cerco"} tra tutte le combinazioni</span><b>${pc}%</b></div><div class="meter"><i style="width:${pc}%"></i></div><p class="note">Provo ogni abbinamento del tuo armadio a ${B10_T.length} temperature, dai ${B10_T[0]} ai ${B10_T[B10_T.length-1]} °C, per tutte le occasioni. Tengo solo quelli a cui il motore dà 10.</p></div>`:"";
+  const head=`<header class="head"><span class="lbl">Solo voto 10/10</span><h1>I look <em>da 10</em></h1></header>`;
+  if(!B)return head+prog;
+  const all=b10Order(b10Live()),dt=b10Near(dayT(today())),docc=dayOcc(today());
+  const byO=o=>all.filter(l=>l.occ===o),now=all.filter(l=>l.temps.includes(dt));
+  const fs=[["tutti",`Tutti`,all.length],["oggi","Per oggi",now.length],...Object.entries(OCCS).map(([k,v])=>[k,v,byO(k).length]).filter(x=>x[2])];
+  if(!fs.some(f=>f[0]===b10F))b10F="tutti";
+  const ls=b10F==="oggi"?now.sort((a,b)=>(b.occ===docc)-(a.occ===docc)):b10F==="tutti"?all:byO(b10F);
+  const pcs=l=>`<div class="outfit tr">${l.list.map(i=>`<div class="pc">${frame(i,false)}<span>${esc(i.name)}</span></div>`).join("")}</div>`;
+  const miss=Object.keys(OCCS).filter(o=>!byO(o).length);
+  const own=S.looks.filter(l=>(l.ai&&l.ai.voto===10)||(!l.ai&&l.stylist&&l.stylist.voto===10)).sort((a,b)=>b.date.localeCompare(a.date));
+  return `${head}${prog}
+  ${all.length?`<p class="note">${all.length===1?"Un solo abbinamento arriva":`${all.length} abbinamenti arrivano`} a 10 su ${B.n.toLocaleString("it-IT")} che stanno in piedi. Ognuno vale per la fascia di temperatura indicata.</p>
+  <div class="opts">${fs.map(([k,v,c])=>`<label class="opt"><input type="radio" name="tf" value="${k}" ${b10F===k?"checked":""}>${v} <small class="count">${c}</small></label>`).join("")}</div>
+  ${b10F==="oggi"?`<p class="note">Per oggi conto i ${dayT(today())} °C${dt!==dayT(today())?` (fascia dei ${dt} °C)`:""}.</p>`:""}
+  ${ls.length?`<section class="trip-days">${ls.slice(0,b10N).map(l=>`<button class="ofit b10" data-b10="${all.indexOf(l)}"><div class="d"><span><b>${OCCS[l.occ]}</b> · ${b10Range(l)}</span><span class="ten">10<small>/10</small></span></div>${pcs(l)}<q>${esc(l.g)}</q></button>`).join("")}${ls.length>b10N?`<button class="btn line" id="b10more">Mostra altri ${Math.min(12,ls.length-b10N)} di ${ls.length-b10N}</button>`:""}</section>`
+   :`<div class="empty"><h3>Nessun 10 per oggi</h3><p class="note">Con ${dayT(today())} °C nessun abbinamento del tuo armadio arriva a 10. Guarda gli altri nella lista completa.</p></div>`}`
+  :`<div class="empty"><h3>Nessun look da 10, per ora</h3><p class="note">Ho provato ${B.n.toLocaleString("it-IT")} abbinamenti: nessuno arriva a 10. Il 10 esce solo senza nessun difetto e con un abbinamento che spicca (colore ripreso, tono su tono, strati, completo).</p></div>`}
+  ${miss.length&&all.length?`<section><span class="lbl">Senza 10</span><ul class="why">${miss.map(o=>`<li>${OCCS[o]}: nessun abbinamento arriva a 10${B.top&&B.top[o]?`, il massimo è ${B.top[o]}`:""}.</li>`).join("")}</ul></section>`:""}
+  ${own.length?`<section><h2>Dai tuoi look</h2><p class="note">Look indossati a cui lo stylist ha dato 10.</p><div class="lookbook">${own.map(l=>`<button class="look" data-open="${l.id}">${lookFrame(l)}<span class="d"><b>${fmtShort(l.date)}</b><span class="mark">10/10</span></span><span class="note">${OCCS[l.occ]||""}${l.temp!=null?` · ${l.temp}°`:""}</span></button>`).join("")}</div></section>`:""}
+  <p class="note">Calcolato il ${new Date(B.at).toLocaleDateString("it-IT",{day:"numeric",month:"long"})} alle ${new Date(B.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}. Si aggiorna da solo quando cambi l'armadio o voti un look.${run?"":` <button class="link" id="b10re" style="min-height:0;padding:0">Ricalcola</button>`}</p>`}
+function openB10(l){
+  const t=l.t,occ=l.occ,R=Math.random;let rv;try{Math.random=()=>.5;rv=ruleVerdict(l.list,t,occ,pairTaste(),{noWx:true,season:t<14?"inverno":t<22?"primavera":"estate"})}finally{Math.random=R}
+  const okNow=l.temps.includes(b10Near(dayT(today())));
+  sheet(`<div class="top"><div><span class="lbl">${OCCS[occ]} · ${b10Range(l)}</span><h2>Un look <em>da 10</em></h2></div><button class="link" id="x">Chiudi</button></div>
+   <div class="pieces">${l.list.map(i=>`<div class="piece">${frame(i,false)}<div class="cap"><div><div class="lbl">${pieceLbl(i,l.list)}</div><div class="nm">${esc(i.name)}</div><div class="mt"><span class="dot" style="background:${swatchCss(i.color)}"></span>${lastTxt(i.id)}</div></div></div></div>`).join("")}</div>
+   ${verdictHTML(rv,`Il voto a ${t} °C`)}
+   <div class="row"><button class="btn solid" id="b10wear">Lo indosso oggi</button></div>${okNow?"":`<p class="note">Oggi ci sono ${dayT(today())} °C: questo look è pensato per ${b10Range(l)}.</p>`}`,
+   pane=>{pane.querySelector("#x").onclick=closeSheet;pane.querySelector("#b10wear").onclick=()=>{closeSheet();aiCtl&&aiCtl.abort();day=null;cur={list:l.list,notes:[],rv,cands:[],aiState:null};tab="oggi";wear()}})}
+function bindTop(){
+  document.querySelectorAll("input[name=tf]").forEach(x=>x.onchange=()=>{b10F=x.value;b10N=12;render()});const mb=document.getElementById("b10more");if(mb)mb.onclick=()=>{b10N+=12;const y=window.scrollY;render();window.scrollTo(0,y)};
+  const ls=b10Order(b10Live());document.querySelectorAll("[data-b10]").forEach(b=>b.onclick=()=>{const l=ls[+b.dataset.b10];if(l)openB10(l)});
+  const r=document.getElementById("b10re");if(r)r.onclick=()=>{best10(true);render()}}
 
 // ===== azioni sui look =====
 function vote(id,v){const l=S.looks.find(x=>x.id===id);if(!l)return;l.vote=l.vote===v?null:v;save();
