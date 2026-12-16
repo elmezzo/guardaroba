@@ -381,7 +381,7 @@ function ruleVerdict(list,t,occ,taste,o={}){
     if(t>=27){sc-=.6;neg.push({d:-.6,w:2,t:`due strati sopra a ${t} °C`})}}
   // meteo e tessuti
   if(t<16&&!out){sc-=t<8?2:1.2;capV=t<8?5:6;capWhy=`senza capospalla sotto i ${t<8?8:16} °C il voto non supera ${capV}`;neg.push({d:t<8?-2:-1.2,w:4,t:`a ${t} °C manca un capospalla`});if(!S.items.some(i=>i.cat==="outer"))tips.unshift("Non hai ancora capispalla nell'armadio: aggiungine uno e lo inserisco nelle proposte.")}
-  if(out&&t>=14&&/piumino|parka|cappotto|montone|shearling/i.test(out.name)){sc-=.6;neg.push({d:-.6,w:2,t:`${out.name} è troppo pesante per ${t} °C`})}
+  if(out&&(t>=14&&/piumino|parka|montone|shearling/i.test(out.name)||t>=17&&/cappotto|peacoat|loden|montgomery/i.test(out.name))){sc-=.6;neg.push({d:-.6,w:2,t:`${out.name} è troppo pesante per ${t} °C`})}
   if(top&&isVest(top)&&list.filter(i=>i.cat==="top").length<2){sc-=1.5;neg.push({d:-1.5,w:3,t:"il gilet va portato sopra una maglia o una camicia"})}
   if(out&&needW(t,occ)&&outerW(out)<needW(t,occ)){const gap=needW(t,occ)-outerW(out),hard=gap>=2||t<10&&outerW(out)<2;const d=hard?-2:-.8;sc+=d;neg.push({d,w:hard?4:2,t:`${out.name} è troppo leggero per ${t} °C`});if(hard){hardMiss=true;if(capV>5){capV=5;capWhy=`con un capospalla leggero a ${t} °C il voto non supera 5`}}else if(capV>7){capV=7;capWhy=`capospalla al limite per ${t} °C: il voto non supera 7`}}
   if(t<12&&by("top")){const kn=list.filter(i=>i.cat==="top"&&isKnit(i)&&!isVest(i));if(!kn.length){sc-=1.5;neg.push({d:-1.5,w:4,t:`a ${t} °C manca un maglione sotto il capospalla`});if(capV>6){capV=6;capWhy=`senza maglione a ${t} °C il voto non supera 6`}}
@@ -715,7 +715,7 @@ function dressUp(list,t,occ,taste){return addAcc(addUnder(list.filter(i=>i.cat!=
 const isHeavy=i=>/manica lunga|maniche lunghe|rugby|felpa|flanella|cashmere|lana|dolcevita|maglion|velluto/i.test(i.name+" "+(i.descr||""));
 const warmOk=(i,t)=>i.cat==="top"&&t<20&&/\blino\b/i.test(i.name+" "+(i.descr||""))?false:isShorts(i)?t>=24:isShortSleeve(i)?t>=17:i.cat==="shoes"&&t<10?!/mesh|tessuto|\btela\b|canvas|running|gel-|espadrill|sandal/i.test(i.name+" "+(i.descr||"")):true;
 const coolOk=(i,t)=>!((t>=26&&isHeavy(i))||(i.cat==="shoes"&&t>=17&&i.seasons.length&&!i.seasons.some(s=>s==="estate"||s==="primavera"))||(i.cat==="shoes"&&t>=21&&/chelsea|stival|boot|scamosciat|camoscio|suede/i.test(i.name+" "+(i.descr||"")))||(t>=22&&isKnit(i))||(t>=18&&isKnit(i)&&i.seasons.length&&!i.seasons.includes("primavera"))||(t<8&&i.seasons.length&&!i.seasons.includes("inverno"))||(t>=22&&i.seasons.length&&!i.seasons.some(s=>s==="estate"||s==="primavera")));
-const outerPool=(t,occ)=>{const o=cands("outer",t,occ),nw=needW(t,occ),l=o.filter(i=>!/piumino|parka|cappotto|montone|shearling/i.test(i.name));
+const outerPool=(t,occ)=>{const o=cands("outer",t,occ),nw=needW(t,occ),l=o.filter(i=>!/piumino|parka|montone|shearling/i.test(i.name));
   const city=i=>/cappotto|boucl|doppiopetto|peacoat|blazer|in pelle|\blana\b|quadri|giacca(?!.*(?:pile|trapuntat|tecnic|vento))/i.test(i.name+" "+(i.descr||""));
   if(nw){for(let w=nw;w>=Math.max(1,nw-1);w--){let p=o.filter(i=>outerW(i)>=w);if(occ==="sport"&&p.length){const sp=p.filter(i=>!city(i));if(sp.length)p=sp}else if(occ==="sport")p=[];if(!p.length)for(const oc of[...(OCC_FB[occ]||[]),"casual"]){p=candsRaw("outer",t,oc).filter(i=>outerW(i)>=w&&(occ!=="sport"||!city(i)));if(p.length)break}if(p.length)return p}return o}
   return t>=14&&l.length?l:o};
