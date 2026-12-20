@@ -324,7 +324,9 @@ function readImage(file,max){return new Promise((res,rej)=>{const u=URL.createOb
 function nearestColor([r,g,b]){let best="grigio",bd=1e9;for(const[k,h]of Object.entries(COLORS)){if(h==="pattern")continue;const R=parseInt(h.slice(1,3),16),G=parseInt(h.slice(3,5),16),B=parseInt(h.slice(5,7),16);const d=(r-R)**2*.3+(g-G)**2*.59+(b-B)**2*.11;if(d<bd){bd=d;best=k}}return best}
 
 // ===== stylist a regole: giudizio completo anche senza IA =====
-const FORM_OCC={sport:1,casual:2,lavoro:3.5,elegante:4.5};
+// lavoro (20/12, Alessandro): niente dress code d'ufficio, è un casual con un gusto un po' più elegante
+const LAV_STRICT=false;const FORM_OCC={sport:1,casual:2,lavoro:2.7,elegante:4.5};
+const lavOk=i=>!(i.cat==="bottom"&&/jogger|tuta|felpa/i.test(i.name)||i.cat==="top"&&/canotta/i.test(i.name)||i.cat==="shoes"&&/gel-|dedicate|running/i.test(i.name+" "+(i.descr||""))&&!i.occ.includes("casual"));
 const KW=[[/sneaker|t-?shirt|felpa|hoodie|shorts|pantaloncin|bermuda|tuta|canotta|cargo|jogger|ciabatt|sandal/i,-.8],[/jeans|denim|polo|giacca di jeans|piumino|parka|bomber/i,-.4],
   [/blazer|giacca(?!.*(?:di jeans|pile|harrington|pelle|impermeabil|trapuntat|weston|vento|tecnic))|derby|oxford(?!.*camicia)|stringat|mocassin|flanella|sartoriale|cappotto|camicia|cashmere|dolcevita|abito|completo/i,.5],[/smoking|gessato|francesina|monk/i,.9]];
 function formality(i){if(FC&&FC.has(i))return FC.get(i);const f=formality0(i);if(FC)FC.set(i,f);return f}
@@ -391,10 +393,10 @@ function ruleVerdict(list,t,occ,taste,o={}){
   if(sh&&t<10&&isK(sh,/mesh|tessuto|\btela\b|canvas|running|gel-/i)){sc-=1;neg.push({d:-1,w:3,t:"scarpe traspiranti col freddo"})}
   if(sh&&t>=21&&isK(sh,/chelsea|stival|boot|scamosciat|camoscio|suede/i)){sc-=1;neg.push({d:-1,w:3,t:`${sh.name} sono da stagione fredda, non per ${t} °C`})}
   {const ly2=layerOf(list),off=list.filter(i=>!(ly2&&i.cat==="top"&&i!==ly2)&&i.seasons.length&&(t<8&&!i.seasons.includes("inverno")||t>=22&&!i.seasons.some(x=>x==="estate"||x==="primavera")));if(off.length){sc-=.8;neg.push({d:-.8,w:3,t:`${off[0].name} è fuori stagione a ${t} °C`});if(capV>7){capV=7;capWhy="con un capo fuori stagione il voto non supera 7"}}}
-  {const tw=twinOf(out);if(tw&&bot&&bot!==tw&&occ==="lavoro"&&t>=12&&tw.seasons.some(x=>seasonsFor(t).includes(x))){sc-=.6;neg.push({d:-.6,w:2,t:"la giacca del completo senza il suo pantalone: con il completo intero è meglio"})}if(tw&&bot&&bot!==tw&&occ==="casual"){sc-=1;neg.push({d:-1,w:3,t:"la giacca del completo da sola sopra capi casual: si legge come un abito spezzato"})}if(tw&&bot){if(bot===tw){sc+=.5;pos.push({d:+.5,w:2,m:1,t:"giacca e pantalone dello stesso completo"})}else if(bot.color===tw.color||famOf(bot.color)===famOf(out.color)&&Math.abs(lum(bot.color)-lum(out.color))<.2){sc-=1.2;neg.push({d:-1.2,w:3,t:"giacca da completo con un pantalone di tono quasi uguale: sembra un abito spaiato"})}}}
+  {const tw=twinOf(out);if(tw&&bot&&bot!==tw&&(occ==="lavoro"&&LAV_STRICT)&&t>=12&&tw.seasons.some(x=>seasonsFor(t).includes(x))){sc-=.6;neg.push({d:-.6,w:2,t:"la giacca del completo senza il suo pantalone: con il completo intero è meglio"})}if(tw&&bot&&bot!==tw&&occ==="casual"){sc-=1;neg.push({d:-1,w:3,t:"la giacca del completo da sola sopra capi casual: si legge come un abito spezzato"})}if(tw&&bot){if(bot===tw){sc+=.5;pos.push({d:+.5,w:2,m:1,t:"giacca e pantalone dello stesso completo"})}else if(bot.color===tw.color||famOf(bot.color)===famOf(out.color)&&Math.abs(lum(bot.color)-lum(out.color))<.2){sc-=1.2;neg.push({d:-1.2,w:3,t:"giacca da completo con un pantalone di tono quasi uguale: sembra un abito spaiato"})}}}
   if(out&&(occ==="sport"||bot&&isK(bot,/felpa|jogger|tuta/i))&&/cappotto|boucl|doppiopetto|peacoat|blazer/i.test(out.name+" "+(out.descr||""))){sc-=1.2;neg.push({d:-1.2,w:3,t:`${out.name} è da città, non va con la tuta`})}
   if(out&&/cappotto|peacoat|doppiopetto|pettorina|blazer|giacca|collo/i.test(out.name)&&list.some(i=>i.cat==="top"&&i===(layerOf(list)||top)&&/cappuccio|hoodie/i.test(i.name))){sc-=1;neg.push({d:-1,w:3,t:"il cappuccio si schiaccia sotto il collo del cappotto"})}
-  if(occ==="lavoro"&&list.some(i=>i.cat==="top"&&isKnit(i)&&/toppe/i.test(i.name))){sc-=.5;neg.push({d:-.5,w:2,t:"le toppe sono da tempo libero, non da ufficio"})}
+  if((occ==="lavoro"&&LAV_STRICT)&&list.some(i=>i.cat==="top"&&isKnit(i)&&/toppe/i.test(i.name))){sc-=.5;neg.push({d:-.5,w:2,t:"le toppe sono da tempo libero, non da ufficio"})}
   if(occ==="sport"&&sh&&isK(sh,/jordan|sneaker alta|mid\b/i)){sc-=.5;neg.push({d:-.5,w:2,t:"sneaker lifestyle, non da sport"})}
   if(top&&bot&&top.cat==="top"&&top.color===bot.color&&!["nero","grigio","navy","denim"].includes(top.color)){sc-=.8;neg.push({d:-.8,w:2,t:"stesso colore chiaro sopra e sotto: effetto pigiama"})}
   {const wh=list.filter(i=>i.cat==="top"||i.cat==="bottom");if(wh.some(i=>i.color==="bianco"&&!/sporco|panna|ecru|écru/i.test(i.name))&&wh.some(i=>/bianco sporco|panna|ecru|écru/i.test(i.name))){sc-=.8;neg.push({d:-.8,w:2,t:"bianco ottico accanto al bianco sporco: due bianchi che litigano"})}
@@ -406,12 +408,12 @@ function ruleVerdict(list,t,occ,taste,o={}){
   if(occ==="sport"&&accs.some(i=>/sciarpa/i.test(i.name))&&S.items.some(i=>i.cat==="acc"&&/scaldacollo/i.test(i.name))){sc-=.5;neg.push({d:-.5,w:2,t:"sciarpa di lana per lo sport: meglio lo scaldacollo"})}
   if(t>=20&&sh&&isK(sh,/sneaker alta|zip/i)&&sh.color==="nero"){sc-=.5;neg.push({d:-.5,w:2,t:"sneaker alta nera pesante con il caldo"})}
   if(top&&isKnit(top)&&/trecce|aran/i.test(top.name)&&list.some(i=>i.cat==="top"&&i!==top&&isTee(i)&&/logo|tape|stampa/i.test(i.name+" "+(i.descr||"")))){sc-=.5;neg.push({d:-.5,w:2,t:"t-shirt con logo sotto un maglione a trecce"})}
-  if(occ==="lavoro"&&t<14&&by("top")&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.8;neg.push({d:-.8,w:2,t:`in ufficio a ${t} °C, tolto il cappotto, serve un maglione sopra la camicia`})}
+  if((occ==="lavoro"&&LAV_STRICT)&&t<14&&by("top")&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.8;neg.push({d:-.8,w:2,t:`in ufficio a ${t} °C, tolto il cappotto, serve un maglione sopra la camicia`})}
   if(t<1&&list.some(i=>i.cat==="top"&&isKnit(i))&&list.filter(i=>i.cat==="top"&&isKnit(i)).every(i=>/cardigan|gilet|fine|sottile|leggero/i.test(i.name+" "+(i.descr||"")))){sc-=.8;neg.push({d:-.8,w:2,t:`maglia fine sotto zero: serve una lana spessa`})}
   {const cs=list.filter(i=>i.cat!=="acc").map(i=>i.color);if(cs.includes("marrone")&&(cs.includes("rosso")||cs.includes("bordeaux"))){sc-=1;neg.push({d:-1,w:2,t:"rosso e marrone vicini si spengono a vicenda"})}}
-  if(t>=24&&occ==="lavoro"&&top&&isK(top,/\blino\b/i)){sc+=.3;pos.push({d:+.3,w:2,m:1,t:"il lino, giusto con il caldo"})}
+  if(t>=24&&(occ==="lavoro"&&LAV_STRICT)&&top&&isK(top,/\blino\b/i)){sc+=.3;pos.push({d:+.3,w:2,m:1,t:"il lino, giusto con il caldo"})}
   {const ec=list.filter(i=>i.cat!=="shoes").map(i=>i.color).filter(c=>!["nero","bianco","grigio","denim","navy"].includes(c));const echo=[...new Set(ec)].find(c=>(sh&&sh.color===c&&list.some(i=>i!==sh&&i.cat!=="bottom"&&i.color===c))||accs.some(a=>a.color===c));if(echo){sc+=.4;pos.push({d:+.4,w:2,m:1,t:`${art(echo)} ripreso tra due capi`})}}
-  if(occ==="lavoro"&&list.filter(i=>i.cat==="top"&&i.color==="nero").length>=2){sc-=.6;neg.push({d:-.6,w:2,t:"nero su nero sopra: più da serata che da ufficio"})}
+  if((occ==="lavoro"&&LAV_STRICT)&&list.filter(i=>i.cat==="top"&&i.color==="nero").length>=2){sc-=.6;neg.push({d:-.6,w:2,t:"nero su nero sopra: più da serata che da ufficio"})}
   if(t<6&&bot&&isK(bot,/poliestere/i)&&!isK(bot,/\blana\b/i)){sc-=.5;neg.push({d:-.5,w:2,t:`pantalone sottile per ${t} °C`})}
   if(bot&&isShorts(bot)&&top&&(isHeavy(top)||isK(top,/rugby|manica lunga|maniche lunghe/i))){sc-=1;neg.push({d:-1,w:3,t:"manica lunga pesante con i pantaloni corti: due stagioni insieme"})}
   if(occ==="sport"&&sh&&isK(sh,/gel|dedicate|tecnica/i)){sc+=.3;pos.push({d:+.3,w:1,t:"scarpa tecnica, giusta per lo sport"})}
@@ -419,46 +421,50 @@ function ruleVerdict(list,t,occ,taste,o={}){
   {const terra=list.filter(i=>i.cat!=="acc"&&["beige","cammello","marrone"].includes(i.color)).length;if(terra>=4){sc-=.6;neg.push({d:-.6,w:2,t:"troppi marroni e beige insieme"})}}
   if(t<6&&bot&&isK(bot,/strappat/i)){sc-=.6;neg.push({d:-.6,w:2,t:`jeans strappati a ${t} °C: il freddo entra dai tagli`})}
   if(out&&/doppiopetto|peacoat|cappotto/i.test(out.name)&&bot&&isK(bot,/strappat/i)){sc-=.5;neg.push({d:-.5,w:2,t:"jeans strappati sotto un cappotto"})}
+  if(occ==="lavoro"&&!LAV_STRICT){if(sh&&isK(sh,/running|tecnica|gel-|x_plr|mesh/i)){sc-=.5;neg.push({d:-.5,w:2,t:"sneaker troppo sportiva: per il lavoro meglio una scarpa in pelle o una sneaker pulita"})}
+    if(top&&isTee(top)&&!out&&isK(top,/stampa|patch|scritta|grande logo|logo grande|ducati/i)){sc-=.5;neg.push({d:-.5,w:2,t:"T-shirt con stampa in vista: per il lavoro meglio tinta unita"})}
+    if(bot&&isK(bot,/strappat|distressed/i)){sc-=.4;neg.push({d:-.4,w:1,t:"jeans strappati: per il lavoro meglio puliti"})}
+    if(list.some(i=>i.cat==="top"&&(isShirtU(i)||/polo|oxford/i.test(i.name)))||out&&/cappotto|blazer|giacca|peacoat/i.test(out.name)){sc+=.3;pos.push({d:+.3,w:1,t:"un tocco più curato, giusto per il lavoro"})}}
   if(sh&&(occ==="elegante")&&isK(sh,/carrarmato/i)){sc-=.4;neg.push({d:-.4,w:1,t:"suola carrarmato su un look elegante"})}
   if(occ==="sport"&&top&&isK(top,/stampa|patch|vintage|ducati/i)){sc-=.6;neg.push({d:-.6,w:2,t:"maglietta da tempo libero, non da sport"})}
   if(bot&&isK(bot,/flare|bootcut/i)&&sh&&isK(sh,/sneaker alta|mid\b|jordan/i)){sc-=.4;neg.push({d:-.4,w:1,t:"il flare sopra una sneaker alta si accartoccia"})}
   if(MID3(t,occ)&&!out&&list.filter(i=>i.cat==="top").length<2&&!(top&&isKnit(top))&&!by("dress")){if(occ==="elegante"){sc-=1;neg.push({d:-1,w:3,t:`elegante a ${t} °C senza giacca: manca il pezzo che lo rende elegante`})}else{sc-=.8;neg.push({d:-.8,w:2,t:`a lavoro a ${t} °C solo camicia e pantalone: manca un terzo pezzo (giacca o maglia sopra)`})}}
   if(occ==="elegante"&&t>=16&&t<24&&!out&&list.filter(i=>i.cat==="top").length>=2){sc-=.6;neg.push({d:-.6,w:2,t:"elegante senza giacca"})}
   if(hiNeck(top)&&bigCollar(out)&&accs.some(i=>/sciarpa/i.test(i.name))){sc-=.5;neg.push({d:-.5,w:2,t:"dolcevita, collo del cappotto e sciarpa: tre colli uno sull'altro"})}
-  if(sh&&bot&&(occ==="lavoro"||occ==="elegante")&&/carrarmato/i.test(sh.name+" "+(sh.descr||""))&&(/completo|bonnie|flanella/i.test(bot.name)||twinOf(out)===bot)){sc-=1.2;neg.push({d:-1.2,w:3,t:"suola carrarmato sotto un pantalone da completo"})}
+  if(sh&&bot&&((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&/carrarmato/i.test(sh.name+" "+(sh.descr||""))&&(/completo|bonnie|flanella/i.test(bot.name)||twinOf(out)===bot)){sc-=1.2;neg.push({d:-1.2,w:3,t:"suola carrarmato sotto un pantalone da completo"})}
   if(sh&&bot&&sh.color==="nero"&&isDenim(bot)&&list.some(i=>(i.cat==="outer"||i.cat==="top")&&["navy","denim"].includes(i.color))){sc-=.5;neg.push({d:-.5,w:1,t:"scarpe nere con jeans e blu: meglio una scarpa blu o marrone"})}
   if(t<10&&top&&isFineKnit(top)){sc-=.8;neg.push({d:-.8,w:2,t:`${top.name} è troppo leggero per ${t} °C: per te serve una lana spessa`})}
   if(t<3&&out&&/maglia tecnica|tricotech/i.test(out.descr||"")){sc-=.8;neg.push({d:-.8,w:2,t:`${out.name} sotto i 3 °C non basta: serve un piumino o un cappotto di lana`})}
   if(occ!=="elegante"&&list.some(i=>i.cat==="top"&&/gemell|polsini doppi/i.test(i.name+" "+d0(i)))){sc-=.8;neg.push({d:-.8,w:2,t:"camicia con polsini per gemelli: è da sera, non da ufficio"})}
-  if((occ==="lavoro"||occ==="elegante")&&accs.some(i=>/sciarpa/i.test(i.name)&&/tartan|patchwork|righe|quadri/i.test(i.name))){sc-=.6;neg.push({d:-.6,w:2,t:"sciarpa a fantasia accesa, poco da ufficio"})}
+  if(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&accs.some(i=>/sciarpa/i.test(i.name)&&/tartan|patchwork|righe|quadri/i.test(i.name))){sc-=.6;neg.push({d:-.6,w:2,t:"sciarpa a fantasia accesa, poco da ufficio"})}
   {const g=list.filter(i=>i.cat!=="shoes"&&i.color==="grigio").length+accs.filter(i=>/sciarpa|berrett/i.test(i.name)&&i.color==="grigio").length;if(g>=3){sc-=.6;neg.push({d:-.6,w:2,t:"grigio su grigio su grigio: manca un contrasto"})}}
-  if(occ==="lavoro"&&sh&&sh.color==="nero"&&bot&&isDenim(bot)){sc-=.5;neg.push({d:-.5,w:2,t:"in ufficio le scarpe nere con i jeans pesano: meglio una scarpa marrone"})}
-  if((occ==="lavoro"||occ==="elegante")&&sh&&/chelsea/i.test(sh.name)&&/carrarmato/i.test(sh.descr||"")&&(t>=17||list.some(i=>i.cat!=="shoes"&&i.cat!=="acc"&&["marrone","beige","cammello"].includes(i.color)))){sc-=.6;neg.push({d:-.6,w:2,t:t>=17?`chelsea invernale con suola carrarmato a ${t} °C`:"chelsea nera a carrarmato con toni caldi"})}
+  if((occ==="lavoro"&&LAV_STRICT)&&sh&&sh.color==="nero"&&bot&&isDenim(bot)){sc-=.5;neg.push({d:-.5,w:2,t:"in ufficio le scarpe nere con i jeans pesano: meglio una scarpa marrone"})}
+  if(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&sh&&/chelsea/i.test(sh.name)&&/carrarmato/i.test(sh.descr||"")&&(t>=17||list.some(i=>i.cat!=="shoes"&&i.cat!=="acc"&&["marrone","beige","cammello"].includes(i.color)))){sc-=.6;neg.push({d:-.6,w:2,t:t>=17?`chelsea invernale con suola carrarmato a ${t} °C`:"chelsea nera a carrarmato con toni caldi"})}
   if(t<12&&bot&&bot.seasons.length&&bot.seasons.includes("estate")&&!bot.seasons.includes("inverno")){sc-=.6;neg.push({d:-.6,w:2,t:`${bot.name} è un tessuto leggero per ${t} °C`})}
   if(out&&outerW(out)<=1&&/giacca|blazer/i.test(out.name)&&list.some(i=>i.cat==="top"&&isKnit(i)&&!isVest(i)&&/trecce|aran|maglia grossa|fisherman/i.test(i.name+" "+d0(i)))){sc-=.8;neg.push({d:-.8,w:2,t:"maglione grosso sotto una giacca sciancrata: non ci sta"})}
-  if((occ==="lavoro"||occ==="elegante")&&bot&&/completo|bonnie|flanella/i.test(bot.name)&&list.some(i=>i.cat==="top"&&isKnit(i)&&/trecce|aran|fisherman/i.test(i.name))&&!hiNeck(list.find(i=>i.cat==="top"&&isKnit(i)))){sc-=.5;neg.push({d:-.5,w:2,t:"maglione a trecce da weekend con il pantalone da completo"})}
-  if((occ==="lavoro"||occ==="elegante")&&t>=14&&t<17&&out&&outerW(out)===0&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.5;neg.push({d:-.5,w:2,t:`a ${t} °C una giacca leggera sulla sola camicia ti lascia freddo: serve una maglia sotto`})}
+  if(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&bot&&/completo|bonnie|flanella/i.test(bot.name)&&list.some(i=>i.cat==="top"&&isKnit(i)&&/trecce|aran|fisherman/i.test(i.name))&&!hiNeck(list.find(i=>i.cat==="top"&&isKnit(i)))){sc-=.5;neg.push({d:-.5,w:2,t:"maglione a trecce da weekend con il pantalone da completo"})}
+  if(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&t>=14&&t<17&&out&&outerW(out)===0&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.5;neg.push({d:-.5,w:2,t:`a ${t} °C una giacca leggera sulla sola camicia ti lascia freddo: serve una maglia sotto`})}
   if(t>=13&&out&&/cappotto|peacoat/i.test(out.name)&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.5;neg.push({d:-.5,w:2,t:"cappotto invernale sulla sola camicia: manca il maglione sotto"})}
   if(out&&bigCollar(out)&&list.some(i=>i.cat==="top"&&/coreano/i.test(i.name))){sc-=.4;neg.push({d:-.4,w:2,t:"collo coreano sotto un capospalla a collo alto: due colli che si toccano"})}
   if(top&&noScarfK(top)&&t>=3&&accs.some(i=>/sciarpa/i.test(i.name))){sc-=.5;neg.push({d:-.5,w:2,t:"sciarpa sopra un collo già alto o a scialle: troppo volume al collo"})}
   if(list.some(i=>i.cat==="top"&&/cardigan/i.test(i.name)&&!isOpen(i))&&list.filter(i=>i.cat==="top").length<2){sc-=.5;neg.push({d:-.5,w:2,t:"cardigan senza niente sotto"})}
-  if(occ==="lavoro"&&t<12&&bot&&/^chino/i.test(norm(bot.name))){sc-=.5;neg.push({d:-.5,w:2,t:`chino leggero a ${t} °C: meglio pantalone da completo o jeans`})}
-  if(occ==="lavoro"&&list.some(i=>i.cat==="top"&&isKnit(i)&&/logo|toppa|scritta/i.test(i.name+" "+d0(i))&&!/tono su tono|ricamat/i.test(d0(i)))){sc-=.5;neg.push({d:-.5,w:2,t:"maglione con logo o toppa in vista: da tempo libero"})}
+  if((occ==="lavoro"&&LAV_STRICT)&&t<12&&bot&&/^chino/i.test(norm(bot.name))){sc-=.5;neg.push({d:-.5,w:2,t:`chino leggero a ${t} °C: meglio pantalone da completo o jeans`})}
+  if((occ==="lavoro"&&LAV_STRICT)&&list.some(i=>i.cat==="top"&&isKnit(i)&&/logo|toppa|scritta/i.test(i.name+" "+d0(i))&&!/tono su tono|ricamat/i.test(d0(i)))){sc-=.5;neg.push({d:-.5,w:2,t:"maglione con logo o toppa in vista: da tempo libero"})}
   if(out&&patOf(out)===.5&&list.some(i=>i.cat==="top"&&isKnit(i)&&/trecce grosse|maglia grossa|\baran\b|fisherman/i.test(i.name+" "+d0(i)))){sc-=.5;neg.push({d:-.5,w:2,t:"maglia a trecce grosse sotto un cappotto a trama: due trame pesanti"})}
   if(out&&/slim/i.test(out.name)&&outerW(out)===0&&list.some(i=>i.cat==="top"&&isKnit(i)&&!isVest(i)&&!isFineKnit(i)&&!/cardigan/i.test(i.name))){sc-=.5;neg.push({d:-.5,w:2,t:"maglione pesante sotto una giacca slim: fa volume"})}
   if(bot&&sh&&/flare|zampa|bootcut/i.test(bot.name)&&/balty|x_plr|running|tecnica|gel-/i.test(sh.name+" "+d0(sh))){sc-=.6;neg.push({d:-.6,w:2,t:"jeans a zampa con sneaker da running: silhouette in conflitto"})}
   {const hit=list.map(i=>[i,avoidHit(i,list)]).find(x=>x[1]);if(hit){sc-=.6;neg.push({d:-.6,w:2,t:`${hit[0].name} con ${hit[1]}: lo sconsiglia la sua scheda`})}}
   {const V=["rosso","verde","arancione","viola","giallo","bordeaux","rosa"],tp=list.find(i=>i.cat==="top"&&V.includes(i.color));if(out&&tp&&out.color===tp.color){sc-=.8;neg.push({d:-.8,w:2,t:`${cname(tp.color)} sopra e ${cname(tp.color)} nel capospalla: due toni accesi che si fanno concorrenza`})}}
-  if(occ==="lavoro"&&list.filter(i=>i.cat==="top").length>=2){const u=list.find(i=>i.cat==="top"&&isTee(i));if(u&&(!["bianco","grigio"].includes(u.color)||/logo|tape|stampa|scritta/i.test(u.name+" "+d0(u)))){sc-=.5;neg.push({d:-.5,w:2,t:"in ufficio sotto il maglione va una T-shirt bianca o grigia, senza logo"})}}
+  if((occ==="lavoro"&&LAV_STRICT)&&list.filter(i=>i.cat==="top").length>=2){const u=list.find(i=>i.cat==="top"&&isTee(i));if(u&&(!["bianco","grigio"].includes(u.color)||/logo|tape|stampa|scritta/i.test(u.name+" "+d0(u)))){sc-=.5;neg.push({d:-.5,w:2,t:"in ufficio sotto il maglione va una T-shirt bianca o grigia, senza logo"})}}
   if(out&&out.seasons.length&&!out.seasons.some(x=>x==="primavera"||x==="estate")&&list.some(i=>i.cat==="top"&&/\blino\b/i.test(i.name+" "+d0(i)))){sc-=.6;neg.push({d:-.6,w:2,t:"lino estivo sotto un capospalla invernale"})}
   {const vt=layerOf(list)||by("top");if(vt&&bot&&vt!==bot&&["beige","bianco"].includes(vt.color)&&bot.color==="beige"&&/panna|beige|sabbia|ecru|écru/i.test(vt.name+" "+d0(vt))){sc-=.5;neg.push({d:-.5,w:2,t:"panna o beige sopra il chino beige: i toni chiari si confondono"})}}
   if(t>=24&&bot&&/poliestere/i.test(bot.descr||"")&&!/\blino\b|cotone/i.test(d0(bot))){sc-=.3;neg.push({d:-.4,w:2,t:`pantalone in poliestere a ${t} °C: scalda`})}
   if(occ==="casual"&&bot&&/felpa|jogger|tuta/i.test(bot.name)&&list.some(i=>i.cat==="top"&&/^felpa/i.test(norm(i.name)))){sc-=.6;neg.push({d:-.6,w:2,t:"felpa e pantalone della tuta: più divano che casual"})}
-  if(occ==="lavoro"&&t<12&&bot&&/completo|flanella/i.test(bot.name)&&list.some(i=>i.cat==="top"&&isKnit(i))){sc+=.3;pos.push({d:+.3,w:1,t:"pantalone da completo sotto il maglione: la divisa invernale dell'ufficio"})}
+  if((occ==="lavoro"&&LAV_STRICT)&&t<12&&bot&&/completo|flanella/i.test(bot.name)&&list.some(i=>i.cat==="top"&&isKnit(i))){sc+=.3;pos.push({d:+.3,w:1,t:"pantalone da completo sotto il maglione: la divisa invernale dell'ufficio"})}
   {const lyN=layerOf(list),uN=lyN&&list.find(i=>i.cat==="top"&&i!==lyN);if(uN&&isTee(uN)&&uN.color==="nero"&&["navy","denim"].includes(lyN.color)||uN&&isTee(uN)&&uN.color==="nero"&&/navy|blu/i.test(lyN.name)){sc-=.4;neg.push({d:-.4,w:2,t:"T-shirt nera al collo sotto il blu: si confondono"})}}
-  if(occ==="lavoro"&&!out&&list.some(i=>i.cat==="top"&&isVest(i))){sc-=.6;neg.push({d:-.6,w:2,t:"gilet in maglia senza giacca: in ufficio sembra una divisa"})}
-  if(occ==="lavoro"&&list.some(i=>i.cat==="top"&&i.color==="nero"&&isShirtU(i))&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.6;neg.push({d:-.6,w:2,t:"camicia nera in ufficio: è da sera"})}
-  if(occ==="lavoro"&&!out&&list.some(i=>i.cat==="top"&&/toppe ai gomiti/i.test(i.name+" "+d0(i))&&isShirtU(i))&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.4;neg.push({d:-.4,w:1,t:"camicia con toppe ai gomiti da sola: più weekend che ufficio"})}
+  if((occ==="lavoro"&&LAV_STRICT)&&!out&&list.some(i=>i.cat==="top"&&isVest(i))){sc-=.6;neg.push({d:-.6,w:2,t:"gilet in maglia senza giacca: in ufficio sembra una divisa"})}
+  if((occ==="lavoro"&&LAV_STRICT)&&list.some(i=>i.cat==="top"&&i.color==="nero"&&isShirtU(i))&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.6;neg.push({d:-.6,w:2,t:"camicia nera in ufficio: è da sera"})}
+  if((occ==="lavoro"&&LAV_STRICT)&&!out&&list.some(i=>i.cat==="top"&&/toppe ai gomiti/i.test(i.name+" "+d0(i))&&isShirtU(i))&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.4;neg.push({d:-.4,w:1,t:"camicia con toppe ai gomiti da sola: più weekend che ufficio"})}
   if(out&&bot&&out.color===bot.color&&["beige","cammello","marrone","bianco"].includes(out.color)&&twinOf(out)!==bot){sc-=.6;neg.push({d:-.6,w:2,t:`capospalla e pantalone dello stesso ${cname(out.color)}: sembra un completo mancato`})}
   {const kt=list.find(i=>i.cat==="top"&&hiNeck(i))||layerOf(list)||by("top"),sf=accs.find(i=>/sciarpa/i.test(i.name));if(kt&&sf&&sf.color===kt.color){sc-=.4;neg.push({d:-.4,w:2,t:"sciarpa dello stesso colore del dolcevita: si confondono"})}}
   if(t<20&&list.some(i=>i.cat==="top"&&/\blino\b/i.test(i.name+" "+(i.descr||"")))){sc-=1;neg.push({d:-1,w:3,t:`il lino a ${t} °C è troppo fresco per te`})}
@@ -514,7 +520,7 @@ function ruleVerdict(list,t,occ,taste,o={}){
   if(bot&&isK(bot,/chino|flanella|pantalone/i)&&!tips.length)tips.push("Pantalone con una leggera piega sul collo del piede, non di più.");
   // accessori
   if(accs.length){const face=accs.filter(i=>/sciarpa|scaldacollo|berrett|cappell/i.test(i.name)),near=[top,out].filter(Boolean).map(i=>i.color);
-    if(face.some(i=>/sciarpa|scaldacollo/i.test(i.name))&&(hiNeck(top)||hiNeck(out))&&!((occ==="lavoro"||occ==="elegante")&&out&&/cappotto|doppiopetto/i.test(out.name)&&t<=8&&!hiNeck(out))){sc-=.5;neg.push({d:-.5,w:2,t:"sciarpa sopra un collo alto"})}
+    if(face.some(i=>/sciarpa|scaldacollo/i.test(i.name))&&(hiNeck(top)||hiNeck(out))&&!(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&out&&/cappotto|doppiopetto/i.test(out.name)&&t<=8&&!hiNeck(out))){sc-=.5;neg.push({d:-.5,w:2,t:"sciarpa sopra un collo alto"})}
     if(t<ACC_T.sciarpa&&face.length&&face.every(i=>NEUTRAL.has(i.color)||i.color==="fantasia")){sc+=.3;pos.push({d:+.3,w:1,t:"accessori caldi e sobri per il freddo"})}
     if(face.some(i=>i.color==="nero")&&near.includes("navy")||face.some(i=>i.color==="navy")&&near.includes("nero")){sc-=.3;neg.push({d:-.3,w:1,t:"nero e blu navy vicini al viso"})}
     const fa=face.filter(i=>!NEUTRAL.has(i.color)&&i.color!=="fantasia").map(i=>i.color);if(fa.length&&acc.length&&fa.some(c=>!acc.includes(c))){sc-=.5;neg.push({d:-.5,w:2,t:"l'accessorio aggiunge un secondo colore deciso"})}
@@ -524,17 +530,17 @@ function ruleVerdict(list,t,occ,taste,o={}){
     if(face.some(i=>i.color==="fantasia")&&cols.includes("fantasia")){sc-=.4;neg.push({d:-.4,w:2,t:"due fantasie tra accessori e vestiti"})}}
   // tocco finale
   let ritocco;
-  if(accs.length)ritocco=occ==="elegante"||occ==="lavoro"?"Cintura in pelle dello stesso colore delle scarpe.":"Un orologio semplice: il resto lo fanno già gli accessori.";
+  if(accs.length)ritocco=occ==="elegante"||(occ==="lavoro"&&LAV_STRICT)?"Cintura in pelle dello stesso colore delle scarpe.":"Un orologio semplice: il resto lo fanno già gli accessori.";
   else if(t<ACC_T.sciarpa&&(noScarfK(top)||hiNeck(out)))ritocco="Il collo è già coperto: niente sciarpa, piuttosto un berretto in lana.";
   else if(t<8)ritocco=out?`Una sciarpa in lana ${out.color==="cammello"?"color tabacco o grigio":"in un tono vicino al colore del capospalla"}.`:"Una sciarpa in lana scura.";
   else if(!acc.length&&occ!=="sport")ritocco="Un tocco di colore in un accessorio: calzini o fazzoletto in bordeaux o verde bosco.";
   else if(occ==="elegante")ritocco="Orologio con cinturino in pelle e nient'altro: l'eleganza è togliere.";
-  else if(occ==="lavoro")ritocco="Cintura in pelle dello stesso colore delle scarpe.";
+  else if((occ==="lavoro"&&LAV_STRICT))ritocco="Cintura in pelle dello stesso colore delle scarpe.";
   else if(occ==="sport")ritocco="Calze tecniche bianche o nere, mai colorate.";
   else ritocco=t>=20?"Occhiali da sole e un orologio semplice.":"Un orologio semplice e una cintura in tono con le scarpe.";
   const sc0=sc;pos.forEach(x=>{if(x.d)x.d=Math.round(x.d*BONUS*100)/100});sc=BASE+[...pos,...neg].reduce((t,x)=>t+(x.d||0),0);
   {const big=neg.filter(x=>x.w>=3&&x.d).length,mid=neg.filter(x=>x.w===2&&x.d).length;const cp=(v,w)=>{if(capV>v){capV=v;capWhy=w}};
-   if(big>=2)cp(5,"due difetti seri: il voto non supera 5");else if(big)cp(6,"con un difetto serio il voto non supera 6");if(big&&mid)cp(5,"un difetto serio e altri minori: il voto non supera 5");if(mid>=2)cp(6,"due difetti: il voto non supera 6");else if(mid)cp(7,"con un difetto il voto non supera 7");if(neg.some(x=>x.d))cp(neg.some(x=>x.d<=-.3)?8:9,neg.some(x=>x.d<=-.3)?"con un difetto, anche piccolo, il voto non supera 8":"il 10 solo senza difetti");else if(!pos.some(x=>x.m))cp(9,"il 10 solo con un abbinamento che spicca");{const vs=!list.some(i=>i.cat==="top"&&isKnit(i))&&list.find(i=>i.cat==="top"&&isShirtU(i));if((occ==="lavoro"||occ==="elegante")&&vs&&/toppe|coreano|interno collo fantasia/i.test(vs.name+" "+(vs.descr||"")))cp(8,"camicia da tempo libero in vista: il voto non supera 8")}if(occ==="lavoro"&&t>=14&&t<24&&!(out&&/giacca|blazer/i.test(out.name)))cp(8,"a lavoro, in mezza stagione, il 9 solo con la giacca");if((occ==="lavoro"||occ==="elegante")&&list.length<=3&&!pos.some(x=>x.m&&!/vicino al viso/.test(x.t)))cp(8,"tre capi senza un abbinamento che spicca: il voto non supera 8");
+   if(big>=2)cp(5,"due difetti seri: il voto non supera 5");else if(big)cp(6,"con un difetto serio il voto non supera 6");if(big&&mid)cp(5,"un difetto serio e altri minori: il voto non supera 5");if(mid>=2)cp(6,"due difetti: il voto non supera 6");else if(mid)cp(7,"con un difetto il voto non supera 7");if(neg.some(x=>x.d))cp(neg.some(x=>x.d<=-.3)?8:9,neg.some(x=>x.d<=-.3)?"con un difetto, anche piccolo, il voto non supera 8":"il 10 solo senza difetti");else if(!pos.some(x=>x.m))cp(9,"il 10 solo con un abbinamento che spicca");{const vs=!list.some(i=>i.cat==="top"&&isKnit(i))&&list.find(i=>i.cat==="top"&&isShirtU(i));if(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&vs&&/toppe|coreano|interno collo fantasia/i.test(vs.name+" "+(vs.descr||"")))cp(8,"camicia da tempo libero in vista: il voto non supera 8")}if((occ==="lavoro"&&LAV_STRICT)&&t>=14&&t<24&&!(out&&/giacca|blazer/i.test(out.name)))cp(8,"a lavoro, in mezza stagione, il 9 solo con la giacca");if(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&list.length<=3&&!pos.some(x=>x.m&&!/vicino al viso/.test(x.t)))cp(8,"tre capi senza un abbinamento che spicca: il voto non supera 8");
    {const nc=new Set([...list,...accs].filter(i=>!/guant/i.test(i.name)).flatMap(i=>[i.color,...secCols(i)]).map(c=>famOf(c)||c));if(nc.size>4)cp(7,"troppe famiglie di colore: il voto non supera 7");const dc=new Set([...list,...accs].filter(i=>!/guant/i.test(i.name)).map(i=>i.color==="denim"?"navy":i.color));if(dc.size>=6)cp(8,"molti colori diversi: il voto non supera 8");if(nc.size>4||accs.length>3)cp(9,"il 10 solo con una palette stretta")}
    if(uniq.length>=5&&capV>7){capV=7;capWhy="troppi colori: il voto non supera 7"}}
   const voto=Math.max(3,Math.min(capV,10,Math.round(sc)));
@@ -728,7 +734,7 @@ function avoidHit(i,list){const m=(i.descr||"").match(/da evitare:([^.]*)/i);if(
     if(sh&&/sneaker (?:da running|sportive|tecniche|voluminose)|scarpe sportive/.test(c)&&/balty|x_plr|running|tecnica|gel-|jordan|sneaker alta/i.test(sh.name+" "+d0(sh)))return "sneaker sportive";
     if(/camicie sotto/.test(c)&&list.some(x=>x!==i&&x.cat==="top"&&isShirtU(x)))return "camicia sotto"}
   {const u=(i.descr||"").toLowerCase().match(/sotto solo (?:una )?t-shirt ([a-zà ]+?)(?:[,.;]|$)/);const tee=list.find(x=>x!==i&&x.cat==="top"&&isTee(x));if(u&&tee&&isKnit(i)&&!(AV_COL[tee.color]&&AV_COL[tee.color].test(u[1])))return "T-shirt "+cname(tee.color)+" sotto"}return null}
-const MID3=(t,occ)=>(occ==="lavoro"&&t>=16&&t<23)||(occ==="elegante"&&t>=16&&t<24);
+const MID3=(t,occ)=>((occ==="lavoro"&&LAV_STRICT)&&t>=16&&t<23)||(occ==="elegante"&&t>=16&&t<24);
 const ACC_T={sciarpa:11,scaldacollo:7,berretto:7,guanti:7};
 const accKind=i=>(norm(i.name).match(/^\S+/)||[""])[0];
 const layerOf=list=>{const tops=list.filter(i=>i.cat==="top");return tops.length>1?tops.find(isOpen)||tops.find(isKnit)||tops[1]:null};
@@ -738,7 +744,7 @@ function underOk(u,k,t){if(!u||u.cat!=="top"||u===k||u.example||isOpen(u)||isKni
   return !/cappuccio|hoodie/i.test(k.name)&&!/^felpa/i.test(norm(k.name))&&!hiNeck(k)&&isShirtU(u)&&!/\blino\b|coreano/i.test(u.name+" "+d0(u))}
 function addUnder(L,t,occ,taste){
   const tops=L.filter(i=>i.cat==="top"),k=tops.length===1&&isKnit(tops[0])?tops[0]:null;if(!k||t>=26)return L;
-  const formal=occ==="lavoro"||occ==="elegante";
+  const formal=(occ==="lavoro"&&LAV_STRICT)||occ==="elegante";
   const sc=u=>{const e=evaluate([u,...L],taste);if(!e)return null;let v=e.s*.2+Math.random()*6;
     if(NEUTRAL.has(u.color))v+=8;if(Math.abs(lum(u.color)-lum(k.color))>.15)v+=6;
     if(isShirtU(u))v+=formal?14:(/scollo a v|cardigan|gilet/i.test(k.name)?6:2);else v+=formal?-10:4;
@@ -749,7 +755,7 @@ function addUnder(L,t,occ,taste){
   return best?[best.u,...L]:L}
 // accessori col freddo
 function addAcc(L,t,occ,taste){
-  L=L.filter(i=>i.cat!=="acc");const formal=occ==="lavoro"||occ==="elegante";
+  L=L.filter(i=>i.cat!=="acc");const formal=(occ==="lavoro"&&LAV_STRICT)||occ==="elegante";
   const tops=L.filter(i=>i.cat==="top"),top=layerOf(L)||tops[0],out=L.find(i=>i.cat==="outer");
   const base=evaluate(L,taste);if(!base)return L;
   const g2=L.filter(i=>i.cat!=="shoes"&&i.color==="grigio").length>=2,scOk=i=>!/sciarpa/i.test(i.name)||!((top&&i.color===top.color)||(g2&&i.color==="grigio"));
@@ -787,8 +793,8 @@ const patSum=list=>list.reduce((a,i)=>a+patOf(i),0);
 const twinOf=o=>{if(!o||o.cat!=="outer")return null;const k=o.name.replace(/^\S+\s/,"");return S.items.find(b=>b.cat==="bottom"&&b.name.replace(/^\S+\s/,"")===k)||null};
 // capi che Alessandro non vuole più vedere nelle proposte (20/12: le derby Sebastian blu notte)
 const NOPROP=/derby sebastian/i;const noProp=i=>!!i&&(i.noProp||NOPROP.test(i.name));
-function candsRaw(cat,t,occ){const ok=seasonsFor(t);return S.items.filter(i=>i.cat===cat&&!noProp(i)&&i.occ.includes(occ)&&i.seasons.some(s=>ok.includes(s))&&warmOk(i,t))}
-function cands(cat,t,occ,fb=true){let r=candsRaw(cat,t,occ);if(t>=24&&(cat==="bottom"||cat==="top")){const e=r.filter(i=>i.seasons.includes("estate"));if(e.length>=2)r=e}if(cat==="bottom"&&(occ==="lavoro"||occ==="elegante")){const k=r.filter(i=>!/strappat|baggy|distressed|loose/i.test(i.name)&&!(/jeans|denim/i.test(i.name)&&/chiar/i.test(i.name)));if(k.length)r=k}{const c=r.filter(i=>coolOk(i,t));if(c.length)r=c;else if(cat==="shoes"&&fb&&r.length){for(const o of OCC_FB[occ]||[]){let k=candsRaw(cat,t,o).filter(i=>coolOk(i,t));const p=k.filter(i=>!/running|gel-|dedicate|tecnica|\bmid\b|alta/i.test(i.name+" "+(i.descr||"")));if(p.length)k=p;if(k.length){r=k;fbUsed.add(cat);break}}}}if(!r.length&&fb&&cat!=="dress"){for(const o of OCC_FB[occ]||[]){r=candsRaw(cat,t,o);const k=r.filter(i=>coolOk(i,t));if(k.length)r=k;if(r.length){fbUsed.add(cat);break}}}return r}
+function candsRaw(cat,t,occ){const ok=seasonsFor(t);return S.items.filter(i=>i.cat===cat&&!noProp(i)&&(i.occ.includes(occ)||occ==="lavoro"&&!LAV_STRICT&&i.occ.includes("casual")&&lavOk(i))&&i.seasons.some(s=>ok.includes(s))&&warmOk(i,t))}
+function cands(cat,t,occ,fb=true){let r=candsRaw(cat,t,occ);if(t>=24&&(cat==="bottom"||cat==="top")){const e=r.filter(i=>i.seasons.includes("estate"));if(e.length>=2)r=e}if(cat==="bottom"&&((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")){const k=r.filter(i=>!/strappat|baggy|distressed|loose/i.test(i.name)&&!(/jeans|denim/i.test(i.name)&&/chiar/i.test(i.name)));if(k.length)r=k}{const c=r.filter(i=>coolOk(i,t));if(c.length)r=c;else if(cat==="shoes"&&fb&&r.length){for(const o of OCC_FB[occ]||[]){let k=candsRaw(cat,t,o).filter(i=>coolOk(i,t));const p=k.filter(i=>!/running|gel-|dedicate|tecnica|\bmid\b|alta/i.test(i.name+" "+(i.descr||"")));if(p.length)k=p;if(k.length){r=k;fbUsed.add(cat);break}}}}if(!r.length&&fb&&cat!=="dress"){for(const o of OCC_FB[occ]||[]){r=candsRaw(cat,t,o);const k=r.filter(i=>coolOk(i,t));if(k.length)r=k;if(r.length){fbUsed.add(cat);break}}}return r}
 function fresh(i){const l=lastWorn(i.id);return l?Math.min(diff(l,today()),30):38}
 const pk=(a,b)=>a<b?a+"|"+b:b+"|"+a;
 function pairTaste(){const m={};for(const l of S.looks){if(!l.vote)continue;for(let i=0;i<l.items.length;i++)for(let j=i+1;j<l.items.length;j++){const k=pk(l.items[i],l.items[j]);m[k]=(m[k]||0)+l.vote}}return m}
@@ -815,7 +821,7 @@ function generate(){lwBuild();const R=Math.random;if(pin)Math.random=()=>.5;try{
 function generate0(){
   const t=dayT(),occ=dayOcc(),taste=pairTaste(),d=selDay();fbUsed=new Set();
   const tl0=d===today()?S.looks.find(l=>l.date===d):null,pl0=planFor(d),worn=new Set(tl0?tl0.items:[]),wornKey=tl0?tl0.items.slice().sort().join(","):null,planKey=pl0?pl0.items.slice().sort().join(","):null,busy=plannedElse(d);
-  let T0=cands("top",t,occ).filter(i=>(!i.layer||isVest(i))&&aloneOk(i));if(t<12){const k=T0.filter(i=>isKnit(i)&&!isVest(i)),kw=k.filter(i=>occ==="sport"||isWool(i));T0=kw.length>=3?kw:k.length?k:T0}else if(t<14){const k=T0.filter(isKnit);if(occ==="lavoro"&&k.length)T0=k;else if(k.length>=4)T0=[...k,...pickTop(T0.filter(i=>!isKnit(i)),3)]}
+  let T0=cands("top",t,occ).filter(i=>(!i.layer||isVest(i))&&aloneOk(i));if(t<12){const k=T0.filter(i=>isKnit(i)&&!isVest(i)),kw=k.filter(i=>occ==="sport"||isWool(i));T0=kw.length>=3?kw:k.length?k:T0}else if(t<14){const k=T0.filter(isKnit);if((occ==="lavoro"&&LAV_STRICT)&&k.length)T0=k;else if(k.length>=4)T0=[...k,...pickTop(T0.filter(i=>!isKnit(i)),3)]}
   const P=pin&&getItem(pin),PT=(a,n)=>P?a.filter(i=>!i.example||P.example):pickTop(a,n);
   if(t<10){const nf=T0.filter(i=>!isFineKnit(i));if(nf.length>=3)T0=nf}
   let T=PT(T0,10),B=PT(cands("bottom",t,occ),8),D=PT(cands("dress",t,occ),6),Sh=PT(cands("shoes",t,occ),6),O=PT(outerPool(t,occ),5);
@@ -846,7 +852,7 @@ function generate0(){
   const best=ranked[0],pool=ranked.slice(0,5);
   if(!best){const miss=[];if(!T.length&&!D.length)miss.push("un capo sopra");if(!B.length&&!D.length)miss.push("un capo sotto");if(!Sh.length)miss.push("un paio di scarpe");cur={empty:1,miss:miss.length?miss:["capi che stiano bene insieme"],pin:P||null};return}
   (P?[best]:pool).forEach(x=>shown.add(x.key));{const rc=S.prefs.rec=S.prefs.rec||{};for(const k of Object.keys(rc)){rc[k]*=.7;if(rc[k]<.15)delete rc[k]}best.list.forEach(i=>rc[i.id]=(rc[i.id]||0)+1);const nk=nak(best.list.map(i=>i.id));S.prefs.recK=[nk,...(S.prefs.recK||[]).filter(k=>k!==nk)].slice(0,12);S.prefs.recL=[best.list.filter(i=>i.cat!=="acc").map(i=>i.id),...(S.prefs.recL||[])].slice(0,7);const rf=S.prefs.recF=S.prefs.recF||{};for(const k of Object.keys(rf)){rf[k]*=.75;if(rf[k]<.15)delete rf[k]}best.list.forEach(i=>{const k=famKey(i);rf[k]=(rf[k]||0)+1});save()}
-  const fbCats=[...fbUsed].map(c=>CATS[c].toLowerCase());if(fbCats.length){const buy=fbUsed.has("top")&&(occ==="lavoro"||occ==="elegante")?(t<24?" Una camicia bianca o azzurra e un blazer blu alzerebbero molto il voto.":" Una camicia di lino bianca o azzurra alzerebbe molto il voto."):fbUsed.has("shoes")&&occ!=="sport"?" Un paio di derby o mocassini marroni lo completerebbero.":"";best.notes=[{w:1,t:`Per "${OCCS[occ]}" non hai ancora capi adatti (${fbCats.join(", ")}): ho usato i più vicini che hai.${buy}`},...best.notes];if(best.rv&&buy)best.rv.note=[buy.trim(),...best.rv.note].slice(0,3)}
+  const fbCats=[...fbUsed].map(c=>CATS[c].toLowerCase());if(fbCats.length){const buy=fbUsed.has("top")&&((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")?(t<24?" Una camicia bianca o azzurra e un blazer blu alzerebbero molto il voto.":" Una camicia di lino bianca o azzurra alzerebbe molto il voto."):fbUsed.has("shoes")&&occ!=="sport"?" Un paio di derby o mocassini marroni lo completerebbero.":"";best.notes=[{w:1,t:`Per "${OCCS[occ]}" non hai ancora capi adatti (${fbCats.join(", ")}): ho usato i più vicini che hai.${buy}`},...best.notes];if(best.rv&&buy)best.rv.note=[buy.trim(),...best.rv.note].slice(0,3)}
   if(minMiss)best.notes=[{w:1,t:`Con il meteo, l'occasione e i capi che hai oggi nessun abbinamento arriva a ${minMiss.want}: questo è il migliore possibile, da ${minMiss.got}.`},...best.notes];
   cur={minMiss,list:best.list,notes:best.notes,rv:best&&best.rv,needO,noO:needO&&!O.length,cands:pool.map(x=>({list:x.list,notes:x.notes})),aiState:AI?"queued":null};
 }
@@ -1288,7 +1294,7 @@ function b10Combos(t,occ){
   let T0=real(cands("top",t,occ,false)).filter(i=>(!i.layer||isVest(i))&&(!(i.under||/canotta/i.test(i.name))||t>=24));
   if(t<12){const k=T0.filter(i=>isKnit(i)&&!isVest(i)),kw=k.filter(i=>occ==="sport"||isWool(i));T0=kw.length>=3?kw:k.length?k:T0}
   if(t<10){const nf=T0.filter(i=>!isFineKnit(i));if(nf.length>=3)T0=nf}
-  if(t<14&&occ==="lavoro"&&t>=12){const k=T0.filter(isKnit);if(k.length)T0=k}
+  if(t<14&&(occ==="lavoro"&&LAV_STRICT)&&t>=12){const k=T0.filter(isKnit);if(k.length)T0=k}
   const B=real(cands("bottom",t,occ,false)),D=real(cands("dress",t,occ,false)),Sh=real(cands("shoes",t,occ,false)),O=t<16?real(outerPool(t,occ)):MID3(t,occ)?[...real(outerPool(t,occ)),null]:[];
   const bases=[];for(const a of T0)for(const b of B)bases.push([a,b]);for(const d of D)bases.push([d]);
   if(occ==="casual"&&t>=17&&t<27){const Ly=real(cands("top",t,occ,false)).filter(isOpen),Te=real(cands("top",t,occ,false)).filter(isTee);for(const a of Te)for(const l of Ly)for(const b of B)bases.push([a,l,b])}
