@@ -446,7 +446,7 @@ function ruleVerdict(list,t,occ,taste,o={}){
   if(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&t>=14&&t<17&&out&&outerW(out)===0&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.5;neg.push({d:-.5,w:2,t:`a ${t} °C una giacca leggera sulla sola camicia ti lascia freddo: serve una maglia sotto`})}
   if(t>=13&&out&&/cappotto|peacoat/i.test(out.name)&&!list.some(i=>i.cat==="top"&&isKnit(i))){sc-=.5;neg.push({d:-.5,w:2,t:"cappotto invernale sulla sola camicia: manca il maglione sotto"})}
   if(out&&bigCollar(out)&&list.some(i=>i.cat==="top"&&/coreano/i.test(i.name))){sc-=.4;neg.push({d:-.4,w:2,t:"collo coreano sotto un capospalla a collo alto: due colli che si toccano"})}
-  if(top&&noScarfK(top)&&t>=3&&accs.some(i=>/sciarpa/i.test(i.name))){sc-=.5;neg.push({d:-.5,w:2,t:"sciarpa sopra un collo già alto o a scialle: troppo volume al collo"})}
+  if(top&&noScarfK(top)&&t>=SCARF_DV&&accs.some(i=>/sciarpa/i.test(i.name))){sc-=.5;neg.push({d:-.5,w:2,t:"sciarpa sopra un collo già alto o a scialle: troppo volume al collo"})}
   if(list.some(i=>i.cat==="top"&&/cardigan/i.test(i.name)&&!isOpen(i))&&list.filter(i=>i.cat==="top").length<2){sc-=.5;neg.push({d:-.5,w:2,t:"cardigan senza niente sotto"})}
   if((occ==="lavoro"&&LAV_STRICT)&&t<12&&bot&&/^chino/i.test(norm(bot.name))){sc-=.5;neg.push({d:-.5,w:2,t:`chino leggero a ${t} °C: meglio pantalone da completo o jeans`})}
   if((occ==="lavoro"&&LAV_STRICT)&&list.some(i=>i.cat==="top"&&isKnit(i)&&/logo|toppa|scritta/i.test(i.name+" "+d0(i))&&!/tono su tono|ricamat/i.test(d0(i)))){sc-=.5;neg.push({d:-.5,w:2,t:"maglione con logo o toppa in vista: da tempo libero"})}
@@ -515,13 +515,14 @@ function ruleVerdict(list,t,occ,taste,o={}){
   if(sh&&isK(sh,/derby|mocassin|stringat|oxford|chelsea|stival/i))tips.push("Calze in tono con il pantalone, non con le scarpe.");
   if(out&&isK(out,/cappotto/i))tips.push("Il cappotto deve coprire ciò che c'è sotto: almeno a metà coscia.");
   if(out&&isK(out,/blazer|giacca(?!.*(?:di jeans|pile|harrington|pelle|impermeabil|trapuntat|weston|vento|tecnic))/i)&&bot&&isK(bot,/jeans/i))tips.push("Con il blazer, jeans scuro e senza strappi.");
-  if(top&&isK(top,/dolcevita/i)&&out)tips.push("Il dolcevita fa da camicia: niente sciarpa, collo pulito.");
+  if(top&&isK(top,/dolcevita/i)&&out&&t>=SCARF_DV)tips.push("Il dolcevita fa da camicia: niente sciarpa, collo pulito.");
   if(t>=10&&t<16&&out)tips.push("Mezza stagione: vesti a strati, così al chiuso togli il capospalla.");
   if(bot&&isK(bot,/chino|flanella|pantalone/i)&&!tips.length)tips.push("Pantalone con una leggera piega sul collo del piede, non di più.");
   // accessori
   if(accs.length){const face=accs.filter(i=>/sciarpa|scaldacollo|berrett|cappell/i.test(i.name)),near=[top,out].filter(Boolean).map(i=>i.color);
-    if(face.some(i=>/sciarpa|scaldacollo/i.test(i.name))&&(hiNeck(top)||hiNeck(out))&&!(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&out&&/cappotto|doppiopetto/i.test(out.name)&&t<=8&&!hiNeck(out))){sc-=.5;neg.push({d:-.5,w:2,t:"sciarpa sopra un collo alto"})}
+    if(face.some(i=>/sciarpa|scaldacollo/i.test(i.name))&&(hiNeck(out)||(hiNeck(top)&&t>=SCARF_DV))&&!(((occ==="lavoro"&&LAV_STRICT)||occ==="elegante")&&out&&/cappotto|doppiopetto/i.test(out.name)&&t<=8&&!hiNeck(out))){sc-=.5;neg.push({d:-.5,w:2,t:"sciarpa sopra un collo alto"})}
     if(t<ACC_T.sciarpa&&face.length&&face.every(i=>NEUTRAL.has(i.color)||i.color==="fantasia")){sc+=.3;pos.push({d:+.3,w:1,t:"accessori caldi e sobri per il freddo"})}
+    {const scf=accs.filter(i=>/sciarpa/i.test(i.name));if(scf.length&&t>=ACC_T.sciarpa){if(t>=ACC_T.sciarpaLeggera){sc-=.8;neg.push({d:-.8,w:2,t:`sciarpa a ${t} °C: fa troppo caldo`})}else if(scf.some(i=>!lightScarf(i))){sc-=.5;neg.push({d:-.5,w:2,t:`sciarpa di lana pesante a ${t} °C: meglio una leggera`})}else if(out&&occ!=="sport"){sc+=.4;pos.push({d:+.4,w:2,m:1,t:"la sciarpa leggera sul capospalla: il tocco elegante della mezza stagione"})}}}
     if(face.some(i=>i.color==="nero")&&near.includes("navy")||face.some(i=>i.color==="navy")&&near.includes("nero")){sc-=.3;neg.push({d:-.3,w:1,t:"nero e blu navy vicini al viso"})}
     const fa=face.filter(i=>!NEUTRAL.has(i.color)&&i.color!=="fantasia").map(i=>i.color);if(fa.length&&acc.length&&fa.some(c=>!acc.includes(c))){sc-=.5;neg.push({d:-.5,w:2,t:"l'accessorio aggiunge un secondo colore deciso"})}
     if(face.some(i=>i.color==="marrone")&&near.includes("nero")||face.some(i=>i.color==="nero")&&near.includes("marrone")){sc-=.5;neg.push({d:-.5,w:2,t:"accessorio marrone vicino al nero"})}
@@ -531,8 +532,9 @@ function ruleVerdict(list,t,occ,taste,o={}){
   // tocco finale
   let ritocco;
   if(accs.length)ritocco=occ==="elegante"||(occ==="lavoro"&&LAV_STRICT)?"Cintura in pelle dello stesso colore delle scarpe.":"Un orologio semplice: il resto lo fanno già gli accessori.";
-  else if(t<ACC_T.sciarpa&&(noScarfK(top)||hiNeck(out)))ritocco="Il collo è già coperto: niente sciarpa, piuttosto un berretto in lana.";
-  else if(t<8)ritocco=out?`Una sciarpa in lana ${out.color==="cammello"?"color tabacco o grigio":"in un tono vicino al colore del capospalla"}.`:"Una sciarpa in lana scura.";
+  else if(t<ACC_T.sciarpa&&((noScarfK(top)&&t>=SCARF_DV)||hiNeck(out)))ritocco="Il collo è già coperto: niente sciarpa, piuttosto un berretto in lana.";
+  else if(t>=ACC_T.sciarpa&&t<ACC_T.sciarpaLeggera&&out&&occ!=="sport")ritocco="Una sciarpa leggera, in seta o cotone, portata lunga e aperta sul capospalla.";
+  else if(t<ACC_T.sciarpa)ritocco=out?`Una sciarpa in lana ${out.color==="cammello"?"color tabacco o grigio":"in un tono vicino al colore del capospalla"}.`:"Una sciarpa in lana scura.";
   else if(!acc.length&&occ!=="sport")ritocco="Un tocco di colore in un accessorio: calzini o fazzoletto in bordeaux o verde bosco.";
   else if(occ==="elegante")ritocco="Orologio con cinturino in pelle e nient'altro: l'eleganza è togliere.";
   else if((occ==="lavoro"&&LAV_STRICT))ritocco="Cintura in pelle dello stesso colore delle scarpe.";
@@ -724,6 +726,8 @@ const isKnit=i=>i.cat==="top"&&(isVest(i)||!i.layer&&/^(maglion|maglia\b|cardiga
 const isShirtU=i=>i.cat==="top"&&!i.layer&&/^camicia/i.test(norm(i.name))&&!/maniche corte|manica corta|polo/i.test(i.name);
 const hiNeck=i=>!!i&&/dolcevita|collo alto/i.test(i.name);
 const noScarfK=i=>!!i&&/dolcevita|collo alto/i.test(i.name);
+const lightScarf=i=>!!i&&/sciarpa/i.test(i.name)&&/\bseta\b|cotone|\blino\b|leggera|sottile|modal/i.test(i.name+" "+(i.descr||""));
+const SCARF_DV=10;
 const bigCollar=o=>!!o&&/collo alto|collo tartan|collo a imbuto|collo in montone|collo in pelliccia/i.test(o.name);
 const d0=i=>((i&&i.descr)||"").split(/[.(]/)[0];
 const isFineKnit=i=>!!i&&isKnit(i)&&!isVest(i)&&/maglia fine|\bfine\b|sottile|leggero|ciniglia/i.test(i.name+" "+d0(i));
@@ -735,7 +739,7 @@ function avoidHit(i,list){const m=(i.descr||"").match(/da evitare:([^.]*)/i);if(
     if(/camicie sotto/.test(c)&&list.some(x=>x!==i&&x.cat==="top"&&isShirtU(x)))return "camicia sotto"}
   {const u=(i.descr||"").toLowerCase().match(/sotto solo (?:una )?t-shirt ([a-zà ]+?)(?:[,.;]|$)/);const tee=list.find(x=>x!==i&&x.cat==="top"&&isTee(x));if(u&&tee&&isKnit(i)&&!(AV_COL[tee.color]&&AV_COL[tee.color].test(u[1])))return "T-shirt "+cname(tee.color)+" sotto"}return null}
 const MID3=(t,occ)=>((occ==="lavoro"&&LAV_STRICT)&&t>=16&&t<23)||(occ==="elegante"&&t>=16&&t<24);
-const ACC_T={sciarpa:11,scaldacollo:7,berretto:7,guanti:7};
+const ACC_T={sciarpa:14,sciarpaLeggera:19,scaldacollo:7,berretto:7,guanti:7};
 const accKind=i=>(norm(i.name).match(/^\S+/)||[""])[0];
 const layerOf=list=>{const tops=list.filter(i=>i.cat==="top");return tops.length>1?tops.find(isOpen)||tops.find(isKnit)||tops[1]:null};
 const pieceLbl=(i,list)=>{const ly=layerOf(list);if(i.cat==="top"&&ly){if(i===ly)return isOpen(i)?"Sopra, aperta":"Sopra";return "Strato sotto"}if(i.cat==="acc")return /sciarpa/i.test(i.name)?"Sciarpa":/scaldacollo/i.test(i.name)?"Scaldacollo":/berrett|cappell/i.test(i.name)?"Berretto":/guant/i.test(i.name)?"Guanti":"Accessorio";return CATS[i.cat]};
@@ -759,12 +763,13 @@ function addAcc(L,t,occ,taste){
   const tops=L.filter(i=>i.cat==="top"),top=layerOf(L)||tops[0],out=L.find(i=>i.cat==="outer");
   const base=evaluate(L,taste);if(!base)return L;
   const g2=L.filter(i=>i.cat!=="shoes"&&i.color==="grigio").length>=2,scOk=i=>!/sciarpa/i.test(i.name)||!((top&&i.color===top.color)||(g2&&i.color==="grigio"));
-  const add=(re,cond,strictOcc)=>{if(!cond)return;let A=S.items.filter(i=>i.cat==="acc"&&!i.example&&re.test(i.name)&&!L.includes(i)&&scOk(i)&&!(formal&&/tartan|patchwork|righe|quadri/i.test(i.name))&&!(formal&&out&&patOf(out)>=.5&&/sciarpa/i.test(i.name)&&patOf(i)>0)&&!(/seta/i.test(i.name)&&!(out&&/cappotto|peacoat|doppiopetto/i.test(out.name)))&&!(out&&!NEUTRAL.has(out.color)&&/sciarpa|scaldacollo/i.test(i.name)&&!["grigio","nero","navy","bianco"].includes(i.color)));
+  const add=(re,cond,strictOcc)=>{if(!cond)return;let A=S.items.filter(i=>i.cat==="acc"&&!i.example&&re.test(i.name)&&!L.includes(i)&&scOk(i)&&!(formal&&/tartan|patchwork|righe|quadri/i.test(i.name))&&!(formal&&out&&patOf(out)>=.5&&/sciarpa/i.test(i.name)&&patOf(i)>0)&&!(/seta/i.test(i.name)&&!(out&&(/cappotto|peacoat|doppiopetto/i.test(out.name)||(t>=ACC_T.sciarpa&&/blazer|giacca|chiodo|harrington|trench|impermeabil/i.test(out.name)&&!/pile|tecnic|vento|piumino/i.test(out.name)))))&&!(t>=ACC_T.sciarpa&&/sciarpa/i.test(i.name)&&!lightScarf(i))&&!(out&&!NEUTRAL.has(out.color)&&/sciarpa|scaldacollo/i.test(i.name)&&!["grigio","nero","navy","bianco"].includes(i.color)));
     const own=A.filter(i=>i.occ.includes(occ));if(own.length||strictOcc)A=own;
     const c=A.map(i=>{const e=evaluate([...L,i],taste);if(!e)return null;const pen=e.s-base.s-fresh(i);if(pen<=-6)return null;return {i,v:pen+Math.random()*8+(NEUTRAL.has(i.color)?3:0)-recOf(i.id)*4}}).filter(Boolean).sort((a,b)=>b.v-a.v)[0];if(c)L.push(c.i)};
-  const hood=!!top&&/cappuccio|hoodie/i.test(top.name),noScarf=((noScarfK(top)&&(t>=3||bigCollar(out)))||hiNeck(out)||(hiNeck(top)&&bigCollar(out)))&&!(formal&&out&&/cappotto|doppiopetto/i.test(out.name)&&t<=8&&!hiNeck(out)&&!bigCollar(out)),sporty=hood||occ==="sport"||(out&&/piumino|pile|parka|giubbotto/i.test(out.name)&&!/pelle|doppiopetto|peacoat|cappotto/i.test(out.name)&&occ==="casual");
+  const hood=!!top&&/cappuccio|hoodie/i.test(top.name),noScarf=((noScarfK(top)&&(t>=SCARF_DV||bigCollar(out)))||hiNeck(out)||(hiNeck(top)&&bigCollar(out)))&&!(formal&&out&&/cappotto|doppiopetto/i.test(out.name)&&t<=8&&!hiNeck(out)&&!bigCollar(out)),sporty=hood||occ==="sport"||(out&&/piumino|pile|parka|giubbotto/i.test(out.name)&&!/pelle|doppiopetto|peacoat|cappotto/i.test(out.name)&&occ==="casual");
   if(t<ACC_T.sciarpa&&!noScarf){if(sporty&&(t<ACC_T.scaldacollo||occ==="sport"||hood))add(/scaldacollo/i,true);if(!L.some(i=>i.cat==="acc")&&!hood)add(/sciarpa/i,occ!=="sport")}
-  if(t<=5&&!noScarf&&!L.some(i=>i.cat==="acc"&&/sciarpa|scaldacollo/i.test(i.name))){const A=S.items.filter(i=>i.cat==="acc"&&!i.example&&(hood?/scaldacollo/i:/sciarpa|scaldacollo/i).test(i.name)&&scOk(i)&&(!formal||i.occ.includes(occ)&&!/tartan|patchwork|righe|quadri/i.test(i.name)&&!(out&&patOf(out)>=.5&&patOf(i)>0))).map(i=>{const e=evaluate([...L,i],taste);return e&&{i,v:e.s+(NEUTRAL.has(i.color)?3:0)+Math.random()*4-(out&&!NEUTRAL.has(out.color)&&!["grigio","nero","navy","bianco"].includes(i.color)?15:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v)[0];if(A)L.push(A.i)}
+  else if(t<ACC_T.sciarpaLeggera&&!noScarf&&!hood&&occ!=="sport"&&out&&!sporty&&outerW(out)<=2)add(/sciarpa/i,true);
+  const lt=t>=ACC_T.sciarpa;if((t<ACC_T.sciarpa||(t<ACC_T.sciarpaLeggera&&out&&!sporty&&!hood&&occ!=="sport"&&outerW(out)<=2))&&!noScarf&&!L.some(i=>i.cat==="acc"&&/sciarpa|scaldacollo/i.test(i.name))){const A=S.items.filter(i=>i.cat==="acc"&&!i.example&&(hood?/scaldacollo/i:lt?/sciarpa/i:/sciarpa|scaldacollo/i).test(i.name)&&(!lt||lightScarf(i))&&(!lt||!/seta/i.test(i.name)||!/pile|tecnic|vento|piumino|parka/i.test(out.name))&&(!formal||i.occ.includes(occ)&&!/tartan|patchwork|righe|quadri|scaldacollo/i.test(i.name))).map(i=>{const e=evaluate([...L,i],taste);return e&&{i,v:e.s+(NEUTRAL.has(i.color)?3:0)+Math.random()*4-(out&&!NEUTRAL.has(out.color)&&!["grigio","nero","navy","bianco"].includes(i.color)?15:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v)[0];if(A)L.push(A.i)}
   add(/berrett|cappell|beanie/i,t<(formal?3:ACC_T.berretto),formal);
   add(/guant/i,t<ACC_T.guanti);
   return L}
@@ -941,13 +946,13 @@ function bindGrid(){
 // ===== componi tu: scegli i capi, il voto si aggiorna =====
 function compose(){
   const t=dayT(),occ=dayOcc(),s0=seasonsFor(t);
-  const sel={top:null,layer:null,dress:null,bottom:null,shoes:null,outer:null};
-  if(cur&&!cur.empty&&cur.list){const lay=layerOf(cur.list);for(const i of cur.list){if(i===lay)sel.layer=i.id;else if(!sel[i.cat])sel[i.cat]=i.id}}
+  const sel={top:null,layer:null,dress:null,bottom:null,shoes:null,outer:null,scarf:null};const isSc=i=>i.cat==="acc"&&/sciarpa|scaldacollo/i.test(i.name);
+  if(cur&&!cur.empty&&cur.list){const lay=layerOf(cur.list);for(const i of cur.list){if(i===lay)sel.layer=i.id;else if(isSc(i)){if(!sel.scarf)sel.scarf=i.id}else if(i.cat!=="acc"&&!sel[i.cat])sel[i.cat]=i.id}}
   const init={...sel};
   const fit=i=>(i.seasons.some(s=>s0.includes(s))?2:0)+(i.occ.includes(occ)?1:0);
-  const rows=[["top","Sopra",i=>i.cat==="top"&&!i.layer],...(S.items.some(i=>i.layer)?[["layer","Aperta sopra la maglietta",i=>i.cat==="top"&&i.layer]]:[]),...(S.items.some(i=>i.cat==="dress")?[["dress","Intero",i=>i.cat==="dress"]]:[]),["bottom","Sotto",i=>i.cat==="bottom"],["shoes","Scarpe",i=>i.cat==="shoes"],["outer","Capospalla",i=>i.cat==="outer"]];
+  const rows=[["top","Sopra",i=>i.cat==="top"&&!i.layer],...(S.items.some(i=>i.layer)?[["layer","Aperta sopra la maglietta",i=>i.cat==="top"&&i.layer]]:[]),...(S.items.some(i=>i.cat==="dress")?[["dress","Intero",i=>i.cat==="dress"]]:[]),["bottom","Sotto",i=>i.cat==="bottom"],["shoes","Scarpe",i=>i.cat==="shoes"],["outer","Capospalla",i=>i.cat==="outer"],...(S.items.some(isSc)?[["scarf","Sciarpa",isSc]]:[])];
   let q="";
-  const list=()=>["top","dress","layer","bottom","shoes","outer"].map(k=>sel[k]&&getItem(sel[k])).filter(Boolean);
+  const list=()=>["top","dress","layer","bottom","shoes","outer","scarf"].map(k=>sel[k]&&getItem(sel[k])).filter(Boolean);
   const valid=L=>{const h=c=>L.some(i=>i.cat===c);return (h("top")||h("dress"))&&(h("bottom")||h("dress"))&&h("shoes")};
   const rowHTML=([k,lab,f])=>{const its=S.items.filter(f).filter(i=>!q||match(i,q)||sel[k]===i.id).sort((a,b)=>(init[k]===b.id)-(init[k]===a.id)||fit(b)-fit(a)||a.name.localeCompare(b.name,"it"));
     return `<div class="fld"><span class="lbl">${lab}</span><div class="pick" data-row="${k}"><button type="button" data-pk="" aria-pressed="${!sel[k]}"><div class="none">Nessuno</div></button>${its.map(i=>`<button type="button" data-pk="${i.id}" aria-pressed="${sel[k]===i.id}">${frame(i,false)}<span>${esc(i.name)}</span></button>`).join("")}</div></div>`};
