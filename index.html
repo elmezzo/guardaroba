@@ -933,7 +933,7 @@ const subOf=i=>{const L=SUBS[i.cat];if(!L)return"";if(i.sub&&L.some(x=>x[0]===i.
 const subL=i=>{const L=SUBS[i.cat],k=subOf(i);const f=L&&L.find(x=>x[0]===k);return f?f[1]:""};
 let subF="";
 const filtOn=()=>!!(aq||af.col||af.sea||af.occ||catF!=="tutti"||subF);
-const cntTxt=L=>filtOn()?`${L.length} di ${S.items.length} capi`:`${S.items.length} capi`;
+const cntTxt=L=>(filtOn()?`${L.length} di ${S.items.length} capi`:`${S.items.length} capi`)+` · v${SEED}`;
 function gridHTML(list){
   if(list.length)return `<div class="grid">${list.map(i=>`<button class="card" data-edit="${i.id}">${frame(i)}<span class="nm">${esc(i.name)}</span><span class="mt">${looksWith(i.id).length} look</span></button>`).join("")}</div>`;
   if(aq||af.col||af.sea||af.occ)return `<div class="empty"><h3>Nessun capo trovato</h3><p class="note">Nessun capo corrisponde alla ricerca e ai filtri scelti.</p><button class="btn small" id="clr">Azzera ricerca e filtri</button></div>`;
@@ -1558,11 +1558,14 @@ async function updateWx(askPos){
   }catch(e){if(askPos)toast(e&&e.code===1?"Senza il permesso alla posizione non posso leggere il meteo: imposta i gradi a mano":"Non riesco a leggere il meteo adesso: imposta i gradi a mano")}
   finally{wxBusy=false}}
 function maybeWx(){if(!S.prefs.loc)return;const w=S.prefs.wx;if(!w||w.date!==today()||Date.now()-w.at>2*3600e3)updateWx(false)}
-const SEED=64;
+const SEED=65;
+let seeding=false;
 async function seedWardrobe(){
-  if((S.seedVer||0)>=SEED)return;
-  let data;try{const r=await fetch("guardaroba.json?v="+SEED,{cache:"no-store"});if(!r.ok)return;data=await r.json()}catch(e){return}
-  const arr=data&&Array.isArray(data.items)?data.items:null;if(!arr)return;
+  if((S.seedVer||0)>=SEED||seeding)return;seeding=true;try{await seedWardrobe0()}finally{seeding=false}}
+async function seedWardrobe0(){
+  const fail=()=>toast("Non sono riuscito a scaricare i capi nuovi: riprovo appena riapri l'app");
+  let data;try{const r=await fetch("guardaroba.json?v="+SEED,{cache:"no-store"});if(!r.ok)return fail();data=await r.json()}catch(e){return fail()}
+  const arr=data&&Array.isArray(data.items)?data.items:null;if(!arr)return fail();
   if(S.items.length&&S.items.every(i=>i.example)){S.items=[];S.looks=S.looks.filter(l=>!l.example)}
   for(const r of arr){if(!r||!r.was)continue;const was=(Array.isArray(r.was)?r.was:[r.was]).filter(x=>typeof x==="string").map(x=>x.toLowerCase());const it=S.items.find(i=>was.includes(i.name.toLowerCase()));if(!it)continue;
     it.name=clip(r.name,60)||it.name;if(+r.price>0)it.price=+r.price;if(r.descr)it.descr=clip(r.descr,120);if(r.source)it.source=clip(r.source,500);if(COLORS[r.color])it.color=r.color}
@@ -1597,7 +1600,12 @@ let tt;function toast(m){document.querySelectorAll(".toast").forEach(t=>t.remove
 
 document.querySelectorAll("nav.bar button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
-let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden)maybeWx();if(!document.hidden&&today()!==lastDay){lastDay=today();cleanDays();if(!document.querySelector("#sheet .pane")){cur=null;shown.clear();render()}}});
+// versione nuova: controllo all'avvio e a ogni ritorno in primo piano
+async function checkUpdate(){
+  try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json(),v=+j.seed||0;
+    if(v>SEED){const k="upd"+v,c=+(sessionStorage.getItem(k)||0);if(c<3){sessionStorage.setItem(k,c+1);try{const g=await navigator.serviceWorker?.getRegistration();await g?.update()}catch(e){}location.reload();return}}}}catch(e){}
+  seedWardrobe()}
+let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden){maybeWx();checkUpdate()}if(!document.hidden&&today()!==lastDay){lastDay=today();cleanDays();if(!document.querySelector("#sheet .pane")){cur=null;shown.clear();render()}}});
 
 (async()=>{
   await DB.open();
@@ -1609,7 +1617,7 @@ let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!docume
   await loadPhotos([...S.items.map(i=>i.photo),...S.looks.map(l=>l.photo),...S.looks.map(l=>l.photoBack)]);
   cur=null;if((S.seedVer||0)>=SEED)render();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  await seedWardrobe();
+  await seedWardrobe();checkUpdate();
   await seedTrips();
   if(applyWx()){cur=null;render()}
   if(!document.getElementById("app").innerHTML)render();
